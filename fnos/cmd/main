@@ -1,0 +1,20 @@
+#!/bin/bash
+umask 077
+cd "$TRIM_PKGVAR" || exit 1
+prog="$TRIM_APPDEST/server/main.py"
+running(){
+  read -r pid < app.pid 2>/dev/null && [[ "$pid" =~ ^[1-9][0-9]*$ ]] && grep -Fq -- "$prog" "/proc/$pid/cmdline" 2>/dev/null
+}
+case "$1" in
+start)
+  running && exit 0
+  export NEST_ROOT="${TRIM_PKGDEST_VOL}/@appshare/nestaskai/data"
+  [ -d "$NEST_ROOT" ] || export NEST_ROOT="/var/apps/nestaskai/shares/nestaskai/data"
+  nohup /usr/bin/python3 -B "$prog" >> run.log 2>&1 </dev/null &
+  echo $! > app.pid
+  sleep 1
+  running ;;
+status) running || exit 3 ;;
+stop) if running; then kill "$pid"; fi ;;
+*) exit 1 ;;
+esac

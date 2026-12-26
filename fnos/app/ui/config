@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "nestaskai.Application": {
+      "title": "栖信",
+      "icon": "images/bird_v2_{0}.png",
+      "type": "iframe",
+      "protocol": "",
+      "url": "/app/nestaskai/",
+      "allUsers": false,
+      "gatewayPrefix": "/app/nestaskai",
+      "gatewaySocket": "app.sock"
+    }
+  }
+}

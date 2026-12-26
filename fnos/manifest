@@ -1,0 +1,12 @@
+appname               = nestaskai
+version               = 1.0.0
+display_name          = 栖信
+desc = 栖信是面向飞牛的第三方 AI 工作助手。自备 DeepSeek API Key，可在网页对话中查询系统、分析文档、管理任务，也可选用微信私聊。模型调用可能产生费用，部分功能需单独授权。
+platform              = x86
+source                = thirdparty
+desktop_uidir         = ui
+desktop_applaunchname = nestaskai.Application
+service_port = 18762
+
+os_min_version = 1.2.1202
+changelog = 首个商店候选版本。支持飞牛桌面、端口直连、对话创建定时任务、会话管理、工作区备份、按需调用已连接服务和可选的飞牛工具。
