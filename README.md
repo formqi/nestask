@@ -3,17 +3,21 @@
 
 # 栖信 · NesTask
 
-在飞牛桌面或微信里，用一句话给 NAS 安排任务。
+在浏览器、飞牛桌面或微信里，用一句话给 NAS 安排任务。
 
-**fnOS 原生应用**　·　**DeepSeek Harness**　·　**x86-64**
+**DeepSeek Harness**　·　**飞牛原生**　·　**Docker**　·　**Linux 原生**
 
-[快速上手](docs/guide.md)　·　[从源码构建](docs/build.md)　·　[版本记录](CHANGELOG.md)　·　[反馈问题](https://github.com/formqi/nestask/issues/new/choose)
+[群晖、极空间、绿联与 Linux 部署](docs/linux.md)　·　[飞牛上手](docs/guide.md)　·　[从源码构建](docs/build.md)　·　[版本记录](CHANGELOG.md)　·　[反馈问题](https://github.com/formqi/nestask/issues/new/choose)
 
 </div>
 
 ![栖信对话主页，左侧管理会话和任务，底部选择模型与确认方式](docs/images/home.png)
 
-> 当前为 **1.0.0 候选版**，仓库提供源码和使用说明，暂未发布安装包。截图使用演示数据。栖信是独立开发的第三方应用，使用模型需要自行配置 DeepSeek API Key。
+> 飞牛 **1.0.0 候选版** 暂未发布 FPK。截图使用演示数据。栖信是独立开发的第三方应用，使用模型需要自行配置 DeepSeek API Key。
+
+## 选择部署方式
+
+群晖、极空间、绿联共用 [Compose 文件](compose.yaml)，支持 AMD64 和 ARM64。普通 Linux 服务器还可以用 [systemd 原生安装脚本](linux/install.sh)。首次连接和目录映射请看[部署指南](docs/linux.md)。
 
 ## 从一个小任务开始
 
@@ -31,7 +35,7 @@
 
 ### 权限与确认
 
-先在飞牛里给栖信授权目录，再设置用户权限上限。聊天框里的确认方式只决定操作前是否询问。主绑定微信会在授权范围内自动执行，建议从只读开始。
+先在飞牛里给栖信授权目录，或在 Linux 上配置工作目录，再设置用户权限上限。聊天框里的确认方式只决定操作前是否询问。主绑定微信会在授权范围内自动执行，建议从只读开始。
 
 ![用户权限与工具授权](docs/images/permissions-panel.png)
 
