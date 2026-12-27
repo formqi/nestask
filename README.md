@@ -1,13 +1,15 @@
 <div align="center">
 <img src="fnos/ICON_256.PNG" width="92" alt="栖信飞鸟图标">
 
-# 栖信 · NesTask
+# 栖信 NesTask · 自托管 NAS AI 助手
 
-在浏览器、飞牛桌面或微信里，用一句话给 NAS 安排任务。
+「每天晚上九点，把今天新增的文件整理成一份清单，发到我的微信。」
 
-**DeepSeek Harness**　·　**飞牛原生**　·　**Docker**　·　**Linux 原生**
+栖信基于 **DeepSeek Harness**，可在微信、浏览器和飞牛桌面中对话、管理文件、安排定时任务。
 
-[群晖、极空间、绿联与 Linux 部署](docs/linux.md)　·　[飞牛上手](docs/guide.md)　·　[从源码构建](docs/build.md)　·　[版本记录](CHANGELOG.md)　·　[反馈问题](https://github.com/formqi/nestask/issues/new/choose)
+**飞牛 fnOS** · **群晖 Synology** · **极空间 ZSpace** · **绿联 UGOS** · **Linux**
+
+[Docker 快速部署](docs/linux.md)　·　[飞牛使用指南](docs/guide.md)　·　[镜像与版本](https://github.com/formqi/nestask/pkgs/container/nestask)　·　[English](README.en.md)
 
 </div>
 
@@ -15,9 +17,23 @@
 
 > 飞牛 **1.0.0 候选版** 暂未发布 FPK。截图使用演示数据。栖信是独立开发的第三方应用，使用模型需要自行配置 DeepSeek API Key。
 
-## 选择部署方式
+## Docker 快速启动
 
-群晖、极空间、绿联共用 [Compose 文件](compose.yaml)，支持 AMD64 和 ARM64。普通 Linux 服务器还可以用 [systemd 原生安装脚本](linux/install.sh)。首次连接和目录映射请看[部署指南](docs/linux.md)。
+在空目录运行以下命令，或在 NAS 的容器管理界面导入 [compose.yaml](compose.yaml)。镜像支持 AMD64 和 ARM64。
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/formqi/nestask/main/compose.yaml -o compose.yaml
+docker compose up -d
+docker compose exec nestask python /opt/nestask/linux/run.py ticket
+```
+
+在可信网络打开 `http://NAS地址:18762`，输入最后一条命令生成的单次连接码，15 分钟内有效。默认使用独立数据卷，访问已有文件前请先[配置目录映射](docs/linux.md)。远程访问建议使用 VPN 或 HTTPS。
+
+| 设备 | 安装方式 |
+| --- | --- |
+| 群晖、极空间、绿联 | [Docker Compose 或手动创建容器](docs/linux.md) |
+| 普通 Linux 服务器 | [Docker 或 systemd 原生安装](docs/linux.md) |
+| 飞牛 fnOS | [原生应用构建](docs/build.md) · [目录与权限设置](docs/guide.md) |
 
 ## 从一个小任务开始
 
@@ -51,3 +67,5 @@
 ## 源码
 
 [fnos/](fnos/) 包含前端、服务端、飞牛桌面入口和生命周期脚本。第三方依赖及其许可见[构建说明](docs/build.md)。本项目尚未为自有代码指定开源许可证。
+
+[版本记录](CHANGELOG.md) · [反馈问题](https://github.com/formqi/nestask/issues/new/choose)

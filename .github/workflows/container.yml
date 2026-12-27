@@ -1,16 +1,18 @@
 name: Publish Linux images
 on:
   push:
-    tags: ['linux-v*']
+    tags: ['linux-v*', 'metadata-v*']
 permissions:
   contents: read
   packages: write
 env:
   IMAGE: ghcr.io/formqi/nestask
+  DESCRIPTION: >-
+    栖信 NesTask 是自托管 NAS AI 助手，基于 DeepSeek Harness。在微信或浏览器里整理文件、安排定时任务、接收日报。支持飞牛 fnOS、群晖 Synology、极空间、绿联 UGOS 和 Linux。Self-hosted NAS AI agent for WeChat, Docker and Linux.
 concurrency: nestask-container-release
 jobs:
   build:
-    if: github.repository == 'formqi/nestask'
+    if: github.repository == 'formqi/nestask' && startsWith(github.ref_name, 'linux-v')
     strategy:
       fail-fast: false
       matrix:
@@ -46,14 +48,33 @@ jobs:
           docker push "$IMAGE:sha-$GITHUB_SHA-$ARCH"
   manifest:
     needs: build
+    if: always() && !cancelled() && github.repository == 'formqi/nestask' && (needs.build.result == 'success' || (needs.build.result == 'skipped' && startsWith(github.ref_name, 'metadata-v')))
     runs-on: ubuntu-24.04
     steps:
+      - uses: oras-project/setup-oras@v1
       - name: Publish multi-platform tags
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          version="${GITHUB_REF_NAME#linux-v}"
+          version="${GITHUB_REF_NAME#*-v}"
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[a-z0-9.]+)?$ ]]
           echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create -t "$IMAGE:$version" -t "$IMAGE:latest" "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64"
-          docker buildx imagetools inspect "$IMAGE:$version"
+          if [[ "$GITHUB_REF_NAME" == metadata-v* ]]; then
+            # Never roll back latest or rebuild a released image for a text change.
+            test "$(oras resolve "$IMAGE:latest")" = "$(oras resolve "$IMAGE:$version")"
+            oras manifest fetch "$IMAGE:$version" > base.json
+          else
+            docker buildx imagetools create --dry-run "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64" > base.json
+          fi
+          jq -e '[.manifests[].platform.architecture] | sort == ["amd64","arm64"]' base.json
+          jq --arg desc "$DESCRIPTION" --arg version "$version" '
+            .mediaType="application/vnd.oci.image.index.v1+json" |
+            .annotations["org.opencontainers.image.description"]=$desc |
+            .annotations["org.opencontainers.image.source"]="https://github.com/formqi/nestask" |
+            .annotations["org.opencontainers.image.documentation"]="https://github.com/formqi/nestask/blob/main/docs/linux.md" |
+            .annotations["org.opencontainers.image.version"]=$version' base.json > index.json
+          if [[ "$GITHUB_REF_NAME" == linux-v* ]]; then
+            oras manifest push "$IMAGE:$version" index.json
+          fi
+          oras manifest push "$IMAGE:latest" index.json
+          docker buildx imagetools inspect "$IMAGE:latest"
