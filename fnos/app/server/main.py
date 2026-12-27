@@ -1,3 +1,4 @@
+import enhancements as ext
 import reports as reporting
 import services,nas,desk,journal,mediaio,ops,re
 from concurrent.futures import ThreadPoolExecutor
@@ -135,17 +136,27 @@ def harness_check():
             finally:mock.shutdown()
     finally:probe_lock.release()
 
+def workspace(j):
+    if not j.get('timer'):
+        grants.verify(state)
+        return state
+    row=state.get('desk',{}).get(j['timer'],{})
+    check(row.get('root')==j['root'] and row.get('revision')==j.get('_revision') and row.get('enabled'),'计划已修改或停用')
+    env=dict(state,**grants.select(state,j['root']))
+    grants.verify(env)
+    return env
+
 def drive(j):
     j['tools']=toolset()
     check(state['key'],'请先设置 DeepSeek API Key')
     source=j['source']
     check(not j['q'].lstrip().startswith('/'),'请用自然语言描述任务，权限在下拉框中切换')
-    grants.verify(state)
-    root=str(Path(state['root']).resolve())
+    env=workspace(j)
+    root=str(Path(env['root']).resolve())
     j.setdefault('review','auto')
     cap=state.get('permission','read-only')
     mode=min((j.get('limit') or cap,cap),key=members.MODES.index)
-    if j['review']=='readonly' or grants.mode(state)=='ro' or not grants.inspect(root)['write']:mode='read-only'
+    if j['review']=='readonly' or grants.mode(env)=='ro' or not grants.inspect(root)['write']:mode='read-only'
     j['limit']=mode
     def guard():
         return (not j.get('_owner') or (j['_owner']==state.get('owner') and j['_bot']==state.get('token'))) and not j['stop'] and toolset()==j['tools'] and not j.get('blocked') and state['enabled'] and members.MODES.index(mode)<=members.MODES.index(state.get('permission','read-only'))
@@ -189,7 +200,7 @@ def drive(j):
                 r=session.run('/permission '+mode)
                 check(r.finish_reason!='error' and mode in r.final_response,'无法应用所选权限')
             check(not j['stop'] and state['enabled'],'已停止')
-            prompt=desk.prompt(state,j)
+            prompt=(ext.prior(j) if not existing and j.get('remember') and not j.get('timer') else '')+desk.prompt(state,j)
             if j.get('_service'):
                 prompt=services.GUIDE+reporting.GUIDE+services.lessons(state,j)+'\n本次用户消息：\n'+prompt
             if j.get('_marker'):prompt+='\n'+j['_marker']
@@ -206,7 +217,7 @@ def drive(j):
                     save(timerDrafts=dict(list(drafts.items())[-50:]))
                 j['timerDraft']=proposal['draft']
                 j['needsAccess']=False
-                j['result']+='\n\n待配置 · '+proposal['title']+' · '+proposal['clock']+' 北京时间'
+                j['result']+='\n\n待配置 · '+proposal['title']+' · '+proposal['clock']+' '+(state.get('timezone') or '系统时间')
                 if proposal.get('authUrl'):j['result']+='\n授权入口（请核对域名） '+proposal['authUrl']+'\n'+proposal.get('scope','')
                 j['result']+='\n请到栖信 → 定时任务 → 待配置，完成后自动创建。不要在聊天中发送密钥。'
             if j.get('needsAccess'):
@@ -462,7 +473,7 @@ def dispatch(m,token):
             since=time.monotonic()
             while not job['done'] and authorized(user,token):
                 if time.monotonic()-since>45:
-                    say('栖信 · '+(' · '.join(job['steps'][-2:]) or '运行中')+'。可发“停止”或“做到哪了”。');since=time.monotonic()
+                    say('栖信 · 已用 '+str(max(0,int(time.time())-job['at']))+' 秒 · '+('已请求暂停' if job.get('paused') else ' · '.join(job['steps'][-2:]) or '运行中')+'。可发“停止”或“做到哪了”。');since=time.monotonic()
                 time.sleep(.5)
             if authorized(user,token):
                 say(job['result'] or '已结束')
@@ -566,13 +577,14 @@ def configure(d):
     if folder['root']!=state['root']:
         check(not runtimes and not serial.locked() and not any(not j['done'] for j in jobs.values()),'请先等待任务结束')
     data.update(folder)
+    if not data['enabled'] or not state['enabled']:data['schedulerAt']=time.time()
     scripts=json.loads(data['scripts'])
     check(isinstance(scripts,dict) and all(isinstance(v,str) for v in scripts.values()),'请填写命令名称与命令字符串')
     if d.get('key'):data['key']=d['key'].strip()
     if d.get('forget'):data['key']=''
     if not data['history']:
         check(not any(not j['done'] for j in jobs.values()),'请先等待任务完成后再清空历史')
-        journal.delete();data.update(tags={},log=[],titles={},harness_ids={},session_sources={},reviews={},wxthread='')
+        journal.delete();ext.purge();data.update(tags={},log=[],titles={},harness_ids={},session_sources={},reviews={},wxthread='')
     review.risk.clear()
     save(**data)
 jobs={}
@@ -598,15 +610,19 @@ def notify_done(j,token):
         with lock:
             if state.get('token')==token:save(pushError=True)
 def clockwork():
+    clean_at=0
     while True:
         try:
-            with lock:desk.tick(state,save,start,desk.now())
+            if time.monotonic()>clean_at:
+                ext.purge('')
+                clean_at=time.monotonic()+3600
+            with lock:desk.tick(state,save,start,desk.now(state.get('timezone','')))
         except Exception as e:print('scheduler:',type(e).__name__,flush=True)
         time.sleep(10)
 def direct_action(j,text):
     op,args=ops.validate(text)
     check(not j['stop'] and state['enabled'],'任务已暂停')
-    check(j['root']==str(Path(state['root']).resolve()),'工作空间已切换')
+    check(j.get('timer') or j['root']==str(Path(state['root']).resolve()),'工作空间已切换')
     check(state.get('permission')=='danger-full-access' and (j['review']!='readonly' and j.get('limit')!='read-only' or op in ops.READ),'当前权限不允许系统操作')
     if j.get('attachment') and op not in ops.READ and j['review']=='auto':
         raise ValueError('请单独发送系统变更指令，附件仅供分析')
@@ -614,12 +630,11 @@ def direct_action(j,text):
         check(review.decision(j,('主机 · ' if grants.PORTABLE else '飞牛 · ')+op,{'操作':text},lambda:not j['stop'] and state['enabled']),'未批准本次操作')
     check(not j['stop'] and state['enabled'],'已停止')
     if op not in ops.READ:journal.mark(j,'effect',op)
-    return ops.perform(state,text,lambda:j['stop'])
+    return ops.perform(workspace(j),text,lambda:j['stop'])
 
 def worker(j):
     with condition:
-        condition.wait_for(lambda:j['stop'] or (sum(v.get('phase')=='running' and not v['done'] for v in jobs.values())<4 and
-            next((v for v in jobs.values() if v['source']==j['source'] and not v['done']),None) is j))
+        condition.wait_for(lambda:j['stop'] or ext.eligible(j,jobs))
         j['phase']='running'
     try:runjob(j)
     finally:
@@ -635,16 +650,17 @@ def runjob(j):
     try:
         check(not j['stop'] and state['enabled'],'任务已停止')
         journal.mark(j,'running')
-        check(j['root']==str(Path(state['root']).resolve()),'工作空间已变更，请重新提交')
+        check(j.get('timer') or j['root']==str(Path(state['root']).resolve()),'工作空间已变更，请重新提交')
         if j.get('timer'):
             timer=state.get('desk',{}).get(j['timer']) or {}
-            check(state['history'] and timer and timer['enabled'] and timer['text']==j['q'],'定时任务已取消或已修改')
+            workspace(j)
+            check(timer and timer['enabled'] and timer['text']==j['q'],'定时任务已取消或已修改')
         if j.get('_owner'):check(state.get('owner')==j['_owner'] and state.get('token')==j['_bot'],'微信绑定已更改')
         text=ops.parse(j['q']) if not j.get('attachment') else None
         if timer.get('push'):token=None
         if timer.get('report'):
             j['steps']=['正在汇总数据源']
-            j['result'],stats=reporting.collect(timer,state.get('reportKeys',{}).get(j['timer']),desk.now())
+            j['result'],stats=reporting.collect(timer,state.get('reportKeys',{}).get(j['timer']),desk.now(state.get('timezone','')))
         elif text is not None:
             j.update(steps=[('主机 · ' if grants.PORTABLE else '飞牛 · ')+text.split()[0]],limit='danger-full-access',tools={k:True for k in review.GROUPS})
             j['result']=direct_action(j,text) or '操作已完成'
@@ -656,7 +672,7 @@ def runjob(j):
         if timer.get('push') and not j['failed']:
             with lock:
                 active=state.get('desk',{}).get(j['timer'],{})
-                check(active.get('enabled') and active.get('revision')==timer['revision'] and active['root']==state['root'] and state['enabled'] and state['history'] and not j['stop'],'任务已改变，已取消推送')
+                check(active.get('enabled') and active.get('revision')==timer['revision'] and active['root']==j['root'] and state['enabled'] and not j['stop'],'任务已改变，已取消推送')
                 check(timer['recipient']==reporting.recipient(state),'主微信已更换，请重新保存任务')
                 dest,context,bot,base=(state[k] for k in ('owner','owner_context','token','base'))
             body=j['result'] if stats else timer['title']+'\n'+j['result']
@@ -676,7 +692,7 @@ def runjob(j):
             j['result']+='\n已停止，已执行的操作不会回滚。'
         with lock:
             try:
-                if state['history'] and j['remember']:
+                if timer or (state['history'] and j['remember']):
                     desk.draft(state,save,j)
                     j['elapsed']=max(0,int(time.time())-j['at'])
                     if timer and state.get('desk',{}).get(j.get('timer'))==timer:
@@ -687,13 +703,16 @@ def runjob(j):
                             keys[j['timer']]=dict(keys[j['timer']],previous=stats)
                             save(desk=rows,reportKeys=keys)
                         else:save(desk=rows)
-                    entry={k:j[k] for k in ('source','mode','q','model','steps','result','at','failed','elapsed','usage','review')}
-                    entry.update(timerDraft=j.get('timerDraft'),needsAccess=j.get('needsAccess',False),recovered=j.get('recovered',False),trace=j.get('trace',[]),attachment=j.get('attachment'),contextUsed=j.get('contextUsed',0),root=j['root'])
-                    journal.finish(j,entry)
-                    save(log=[entry]+state['log'][:39])
+                    if not j['remember'] or not state['history']:
+                        journal.finish(j,None)
+                    else:
+                        entry={k:j[k] for k in ('source','mode','q','model','steps','result','at','failed','elapsed','usage','review')}
+                        entry.update(undo=ext.finish_edits(j),timerDraft=j.get('timerDraft'),needsAccess=j.get('needsAccess',False),recovered=j.get('recovered',False),trace=j.get('trace',[]),attachment=j.get('attachment'),contextUsed=j.get('contextUsed',0),root=j['root'])
+                        journal.finish(j,entry)
+                        save(log=[entry]+state['log'][:39])
                 else:journal.finish(j,None)
             finally:j.pop('approval',None);j['done']=True;condition.notify_all()
-    if j.get('timer') and j['failed'] and not j['stop'] and not j.get('blocked') and state.get('history'):
+    if j.get('timer') and j['failed'] and not j['stop'] and not j.get('blocked'):
         with lock:
             rows=dict(state.get('desk',{}));row=rows.get(j['timer'])
             if row and row.get('revision')==timer.get('revision') and row['enabled'] and row['text']==j['q'] and row.get('retry',0)<2:
@@ -713,7 +732,7 @@ def delete_thread(source):
             changes[k]={a:b for a,b in state.get(k,{}).items() if a not in unlink}
         if state.get('wxthread')==source:changes['wxthread']=''
         review.risk.clear(thread=source)
-        journal.delete(source)
+        journal.delete(source);ext.purge(source)
         save(log=[x for x in state['log'] if x['source']!=source],**changes)
         for key,v in list(jobs.items()):
             if v['source']==source:jobs.pop(key,None)
@@ -733,7 +752,9 @@ def start(d,timer=None,wechat=False,login=None,attachment=None):
         key=secrets.token_hex(12)
         j=jobs[key]=dict(review=state.get('reviews',{}).get(source,'smart'),source=source,q=q,mode='harness',model=d['model'],steps=[],result='',done=False,stop=False,at=int(time.time()),failed=False,remember=state['history'],context=[])
         j.update(timer=timer,usage={},root=str(Path(state['root']).resolve()),_login=login)
-        if timer:j.update(review='readonly',mode='timer')
+        if timer:
+            row=state['desk'][timer]
+            j.update(review='readonly',mode='timer',root=row['root'],_revision=row.get('revision'))
         elif wechat:j.update(review='auto',mode='微信')
         j.update(id=key,phase='queued',steps=['排队中'],trace=[])
         if wechat:j.update(_owner=state['owner'],_bot=state['token'])
@@ -751,7 +772,7 @@ def start(d,timer=None,wechat=False,login=None,attachment=None):
         return key
 
 def policy(j):
-    config=[state.get('permission'),toolset(),state.get('root'),[x['id'] for x in services.rows(state).values()]]
+    config=[state.get('permission'),toolset(),j['root'] if j.get('timer') else state.get('root'),[x['id'] for x in services.rows(state).values()]]
     if j['mode']=='微信':config.extend([state.get('owner'),state.get('token')])
     return hashlib.sha256(json.dumps(config,sort_keys=True).encode()).hexdigest()
 def recovered_reply(j):
@@ -787,6 +808,15 @@ def recover():
             threading.Thread(target=worker,args=(j,),daemon=True).start()
 import socketserver
 sessions={}
+def valid(sid):
+    if not sid:return False
+    if sessions.get(sid,0)>time.time():return True
+    return state.get('remembered',{}).get(ext.digest(sid),{}).get('until',0)>time.time()
+def forget(sid):
+    key=ext.digest(sid)
+    sessions.pop(sid,None)
+    if key in state.get('remembered',{}):save(remembered={k:v for k,v in state['remembered'].items() if k!=key})
+
 tickets={}
 port_lock=threading.Lock()
 prefix='/app/nestaskai'
@@ -854,7 +884,7 @@ class Web(BaseHTTPRequestHandler):
             if self.gateway:
                 self.headers.replace_header('Authorization',self.headers.get('X-Nestask-Session','')) if 'Authorization' in self.headers else self.headers.add_header('Authorization',self.headers.get('X-Nestask-Session',''))
             check(self.headers.get('Content-Type')=='application/json','仅支持 JSON')
-            n=int(self.headers['Content-Length']);check(0<n<(12000000 if self.path=='/upload' and sessions.get(self.headers.get('Authorization'),0)>time.time() else 65536),'请求过大')
+            n=int(self.headers['Content-Length']);check(0<n<(24000000 if self.path in ('/upload','/import') and valid(self.headers.get('Authorization')) else 65536),'请求过大')
             d=json.loads(self.rfile.read(n))
             route=self.path
             if route=='/login':
@@ -865,9 +895,16 @@ class Web(BaseHTTPRequestHandler):
                             if not portable.consume(code):return self.reply({'error':'连接码无效或已过期，请重新生成'},code=400)
                         elif tickets.pop(code,0)<time.time():return self.reply({'error':'请在飞牛桌面获取新的临时连接码'},code=400)
                     sid=secrets.token_hex(32)
-                    sessions[sid]=time.time()+43200
+                    if d.get('remember') is True and not self.gateway:
+                        remembered={k:v for k,v in state.get('remembered',{}).items() if v['until']>time.time()}
+                        remembered[ext.digest(sid)]=dict(label=str(d.get('label') or '浏览器')[:60],until=int(time.time())+2592000)
+                        save(remembered=remembered)
+                    else:
+                        for k,v in list(sessions.items()):
+                            if v<=time.time():sessions.pop(k,None)
+                        sessions[sid]=time.time()+43200
                 return self.reply({'sid':sid})
-            if sessions.get(self.headers.get('Authorization'),0)<time.time():return self.reply({},code=401)
+            if not valid(self.headers.get('Authorization')):return self.reply({},code=401)
             response={}
             if grants.PORTABLE and route in ('/fnos','/direct-port','/direct-ticket','/docker-info'):
                 raise ValueError('该接口仅适用于飞牛原生版')
@@ -890,10 +927,12 @@ class Web(BaseHTTPRequestHandler):
                 response['log']=journal.page() if state['history'] else []
                 active={}
                 response['queue']=[]
-                for key,j in jobs.copy().items():
+                response.update(build='2.2.0',timezone=state.get('timezone',''),catchup=state.get('catchup',True),clock=desk.now(state.get('timezone','')).strftime('%H:%M %Z'))
+                for j in ext.queued(jobs.copy()):
+                    key=j['id']
                     if not j['done']:
                         active.setdefault(j['source'],key)
-                        response['queue'].append(dict(job=key,phase=j['phase'],source=j['source'],q=j['q'][:80]))
+                        response['queue'].append(dict(job=key,paused=j.get('paused',False),phase=j['phase'],source=j['source'],q=j['q'][:80]))
                 response.update(catalog=journal.summary() if state['history'] else [],tags=state.get('tags',{}))
                 response.update(firmware=grants.version(),supported=grants.compatible(),tools=toolset(),reviews=state.get('reviews',{}),permission=state.get('permission','read-only'),titles=state.get('titles',{}),active=active,bound=bool(state['token']),ready=bool(state['key']),status=status,busy=serial.locked())
             elif route=='/history':
@@ -955,7 +994,7 @@ class Web(BaseHTTPRequestHandler):
                     row=state.get('desk',{}).get(key,{})
                     check(row.get('root')==state['root'] and row.get('report'),'请选择当前工作空间的日报')
                     cred=state.get('reportKeys',{}).get(key)
-                response=dict(text=reporting.collect(row,cred,desk.now())[0])
+                response=dict(text=reporting.collect(row,cred,desk.now(state.get('timezone','')))[0])
             elif route=='/desk':
                 if d.get('op')=='put' and d.get('report'):
                     with lock:
@@ -964,11 +1003,18 @@ class Web(BaseHTTPRequestHandler):
                         old=state.get('desk',{}).get(k,{})
                         check(not k or old.get('root')==root and old.get('kind')=='timer','任务已变更')
                         row=dict(title=d.get('title',''),text=d.get('text',''))
+                        if d.get('reuse'):
+                            prior=state.get('desk',{}).get(d['reuse'],{})
+                            saved=state.get('reportKeys',{}).get(d['reuse'],{})
+                            check(prior.get('root')==root and saved.get('token') and saved.get('base')==reporting.validate(d['report']),'只能复用当前工作区同一接口地址的令牌')
+                            d['credential']=saved['token']
                         cred=reporting.configure(state,d,k,row,old)[k]
-                    reporting.collect(row,cred,desk.now())
+                    preview=reporting.collect(row,cred,desk.now(state.get('timezone','')))[0]
                     with lock:
                         check(root==state['root'] and state.get('desk',{}).get(k,{})==old,'任务已变更')
+                        if d.get('reuse'):check(state.get('reportKeys',{}).get(d['reuse'])==saved,'凭据已变更')
                         response=desk.library(state,save,d)
+                        response['preview']=preview
                 else:
                     with lock:response=desk.library(state,save,d)
             elif route=='/harness-check':response=harness_check()
@@ -1033,11 +1079,66 @@ class Web(BaseHTTPRequestHandler):
                         attachment=cached[2]
                     response['job']=start(d,login=hashlib.sha256(self.headers['Authorization'].encode()).hexdigest(),attachment=attachment)
                     if attachment:uploads.pop(d['upload'],None)
+            elif route=='/events':
+                j=jobs.get(d['job'])
+                check(j,'任务已结束')
+                return ext.events(self,j,lambda:valid(self.headers.get('Authorization')))
+            elif route=='/queue':
+                with condition:
+                    j=jobs.get(d['job'])
+                    check(j and not j['done'],'任务已结束')
+                    if d['op']=='first':
+                        check(j['phase']=='queued','只能移动等待中的任务')
+                        j['_rank']=min(v.get('_rank',0) for v in jobs.values())-1
+                    else:
+                        check(d['op'] in ('pause','resume'),'无效操作')
+                        j['paused']=d['op']=='pause'
+                        if j.get('remember'):journal.pause(j)
+                    condition.notify_all()
+            elif route=='/branch':
+                with lock:
+                    src=ext.branch(state,d['thread'],d['seq'])
+                    save(titles={**state.get('titles',{}),src:'分支 · '+d['title'][:40]})
+                    response=dict(thread=src)
+            elif route=='/undo':
+                with lock:
+                    check(not serial.locked() and not ext.queued(jobs) and state['enabled'],'请等任务完成')
+                    ext.undo(state,d['key'])
+            elif route=='/reference':
+                with lock:
+                    grants.verify(state)
+                    check(toolset()['files'] and state['enabled'],'请开启文件读取权限')
+                    root=Path(state['root'])
+                    path=root/d['name']
+                    check(root in path.parents and path.resolve()==path and path.is_file() and path.stat().st_size<=mediaio.LIMIT,'请填写工作区内的文件路径，最大 8 MiB')
+                    for uid,item in list(uploads.items()):
+                        if time.time()-item[0]>1800:uploads.pop(uid)
+                    check(len(uploads)<12,'附件暂存已满')
+                    v=mediaio.decode(path.name,path.read_bytes())
+                    key=secrets.token_hex(16)
+                    uploads[key]=(time.time(),self.headers['Authorization'],v)
+                    response=dict(id=key,name=v['name'])
+            elif route=='/preferences':
+                with lock:
+                    if 'timezone' in d:
+                        try:desk.now(d['timezone'])
+                        except Exception:raise ValueError('时区无效，请使用 Asia/Shanghai 等名称')
+                        save(timezone=d['timezone'],schedulerAt=time.time(),catchup=d['catchup'] is True)
+                    if 'revoke' in d:
+                        save(remembered={k:v for k,v in state.get('remembered',{}).items() if k!=d['revoke']})
+                    response=dict(devices=[dict(v,id=k,here=k==ext.digest(self.headers['Authorization'])) for k,v in state.get('remembered',{}).items() if v['until']>time.time()])
+            elif route in ('/export','/import'):
+                import transfer
+                with lock:
+                    check(not ext.queued(jobs) and not serial.locked(),'请等待任务完成')
+                    response=transfer.export(state) if route=='/export' else transfer.restore(state,save,d,choices())
+            elif route=='/diagnostics':
+                response=dict(platform='linux' if grants.PORTABLE else 'fnOS',system=grants.version(),modelReady=bool(state['key']),bound=bool(state['token']),workspace=grants.inspect(state['root'])['read'],dataWritable=os.access('.',os.W_OK),freeMiB=shutil.disk_usage('.').free//1048576,queue=len(ext.queued(jobs.copy())),recent=[dict(time=x['at'],failed=bool(x.get('failed')),elapsed=x.get('elapsed')) for x in journal.page(limit=20)])
             elif route in ('/job','/stop'):
                 j=jobs.get(d['job'])
                 check(j,'找不到任务，请刷新')
                 if route=='/stop':stopjob(j)
-                response={k:v for k,v in j.copy().items() if not k.startswith('_') and k not in ('decision','context')}
+                response=ext.visible(j)
             elif route=='/delete-thread':delete_thread(d.get('thread'))
             elif route=='/rename':
                 check(state['history'],'未开启历史记录')
@@ -1048,7 +1149,7 @@ class Web(BaseHTTPRequestHandler):
             elif route=='/task':response['result']=task(d['q'],'面板')
             elif route=='/logout':
                 review.risk.clear(login=hashlib.sha256(self.headers['Authorization'].encode()).hexdigest())
-                sessions.pop(self.headers['Authorization'],None)
+                with lock:forget(self.headers['Authorization'])
             elif route=='/unlink':
                 with lock:qr.clear();pending.clear();save(token='',owner='',owner_context='',watch={},wxlist=[],notify=False,wxthread='',cursor='',**members.reset());status='未连接'
             elif route=='/qr':

@@ -2,8 +2,11 @@
 import datetime as dt
 import re,secrets,time,reports
 
-def now():
-    return dt.datetime.now(dt.timezone(dt.timedelta(hours=8)))
+from zoneinfo import ZoneInfo
+
+def now(zone=''):
+    return dt.datetime.now(ZoneInfo(zone)) if zone else dt.datetime.now().astimezone()
+
 
 def require(x,msg):
     if not x:raise ValueError(msg)
@@ -33,13 +36,13 @@ def library(s,save,d):
         if kind=='timer':
             require(re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',d['clock']) and d['day'] in range(-1,7),'时间无效')
             require(not text.startswith('/') or text in ('/飞牛 容器列表','/飞牛 系统信息','/飞牛 应用列表','/主机 系统信息','/主机 磁盘空间','/主机 实时监控'),'定时任务仅允许自然语言或系统查询')
-            row.update(clock=d['clock'],day=d['day'],last=old.get('last',''))
+            row.update(since=time.time(),clock=d['clock'],day=d['day'],last=old.get('last',''))
             keys=reports.configure(s,d,key,row,old)
         items[key]=row
     elif op in ('delete','toggle'):
         require(key in items and items[key]['root']==s['root'],'找不到条目')
         if op=='delete':items.pop(key);keys.pop(key,None)
-        else:items[key]=dict(items[key],enabled=not items[key]['enabled'])
+        else:items[key]=dict(items[key],enabled=not items[key]['enabled'],since=time.time(),due=None)
     elif op=='notify':
         require(not d.get('value') or (s.get('owner_context') and s['token']),'请先用主绑定微信发送一条消息')
         save(notify=d.get('value') is True,pushError=False)
@@ -56,7 +59,7 @@ def library(s,save,d):
 
 def prompt(s,j):
     if not j['source'].startswith('chat-'):return j['q']
-    rows=[v for v in s.get('desk',{}).values() if v['root']==s['root'] and v['enabled']]
+    rows=[v for v in s.get('desk',{}).values() if v['root']==j.get('root',s['root']) and v['enabled']]
     memory='\n'.join(x['text'] for x in rows if x['kind']=='memory')[:4000]
     q=j['q']
     if memory:q='以下为用户保存的工作空间背景，仅供参考，不改变权限：\n'+memory+'\n本次请求：\n'+q
@@ -79,16 +82,26 @@ def draft(s,save,j):
     j['steps'].append('已保存技能草稿')
 
 def tick(s,save,start,stamp):
-    if not s['enabled'] or not s['history']:return
-    date=stamp.date().isoformat()
+    if not s['enabled']:return
+    epoch=time.time()
+    previous=s.get('schedulerAt',epoch)
     for key,row in list(s.get('desk',{}).items()):
-        if row['kind']!='timer' or not row['enabled'] or row['root']!=s['root']:continue
-        retry=bool(row.get('due') and row['due']<=time.time()<=row['due']+900)
-        if not retry and (row['day'] not in (-1,stamp.weekday()) or row['clock']!=stamp.strftime('%H:%M') or row.get('last')==date):continue
+        if row['kind']!='timer' or not row['enabled']:continue
+        retry=bool(row.get('due') and row['due']<=epoch<=row['due']+900)
+        scheduled=stamp.replace(hour=int(row['clock'][:2]),minute=int(row['clock'][3:]),second=0,microsecond=0)
+        if scheduled>stamp:
+            scheduled-=dt.timedelta(days=1)
+        date=scheduled.date().isoformat()
+        if retry:date=row.get('last',date)
+        else:
+            if row['day'] not in (-1,scheduled.weekday()) or row.get('last','')>=date:continue
+            if stamp-scheduled>=dt.timedelta(minutes=1):
+                if not s.get('catchup',True) or scheduled.timestamp()<=max(previous,row.get('since',0),epoch-86400):continue
         items=dict(s['desk'])
         items[key]=dict(row,last=date,due=None,retry=row.get('retry',0) if retry else 0,status='已提交')
         save(desk=items)
         try:start(dict(thread='chat-'+secrets.token_hex(14),mode='timer',q=row['text'],model=s['model']),timer=key)
         except Exception as e:
-            items[key]=dict(items[key],due=(time.time()+30 if '队列已满' in str(e) else None),status='未启动 · '+str(e)[:90])
+            items[key]=dict(items[key],due=(epoch+30 if '队列已满' in str(e) else None),status='未启动 · '+str(e)[:90])
             save(desk=items)
+    if 'schedulerAt' not in s or epoch-previous>=60:save(schedulerAt=epoch)

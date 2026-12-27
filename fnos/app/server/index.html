@@ -249,8 +249,11 @@ body button.solid:hover{color:white;background:#104fbe}
 #discovered{max-height:240px;overflow:auto;font-size:13px}#discovered button{background:var(--tint);color:var(--accent)}
 #discovered .deskrow{flex-wrap:wrap}
 
+@media(max-width:680px){#studio .row,.prefcard .row{flex-wrap:wrap}#studio button,.prefcard button,.msg button{min-height:38px}#studio input,#q,.prefcard input{font-size:16px}.threadRow .more{opacity:1}#content pre{white-space:pre-wrap;overflow-wrap:anywhere}}
+#batchBar{display:flex;gap:6px;flex-wrap:wrap}#batchBar button{font-size:12px;padding:5px 8px}
+#healthResult{white-space:pre-wrap;overflow-wrap:anywhere}#rememberDevice{width:auto;min-width:0}
 </style>
-<section id="login"><h2><span class="logo" aria-hidden="true"></span>栖信</h2><p id="loginTip">从飞牛桌面打开栖信，在设置 → 通用设置获取临时连接码。</p><details><summary>隐私与使用说明</summary><small>端口直连使用 HTTP，建议使用 HTTPS 访问。设置密钥并使用模型时，对话、附件内容、工具结果及日志可能发送给 DeepSeek 并产生费用。微信绑定可选，消息和媒体由微信服务传输。缺少微信转写时，主账号语音在 NAS 识别，可能误识别。主账号按授权自动执行。密钥、绑定凭据、记录和备份保存在 NAS，清空网页历史不会清除备份或运行时数据。可在设置清除密钥、解绑微信，并在飞牛中撤销授权。卸载时如需彻底移除，请另核对应用数据、共享文件和备份。</small></details><input type="password" id="pw" placeholder="临时连接码" autocomplete="off"><button id="enter" class="solid">登录</button></section>
+<section id="login"><h2><span class="logo" aria-hidden="true"></span>栖信</h2><p id="loginTip">从飞牛桌面打开栖信，在设置 → 通用设置获取临时连接码。</p><details><summary>隐私与使用说明</summary><small>端口直连使用 HTTP，建议使用 HTTPS 访问。设置密钥并使用模型时，对话、附件内容、工具结果及日志可能发送给 DeepSeek 并产生费用。微信绑定可选，消息和媒体由微信服务传输。缺少微信转写时，主账号语音在 NAS 识别，可能误识别。主账号按授权自动执行。密钥、绑定凭据、记录和备份保存在 NAS，清空网页历史不会清除备份或运行时数据。可在设置清除密钥、解绑微信，并在飞牛中撤销授权。卸载时如需彻底移除，请另核对应用数据、共享文件和备份。</small></details><input type="password" id="pw" placeholder="临时连接码" autocomplete="off"><label id="rememberRow"><input type="checkbox" id="rememberDevice"> 在此浏览器保持登录 30 天</label><button id="enter" class="solid">登录</button></section>
 <div id="grid" hidden><aside><b><span class="logo" aria-hidden="true"></span>栖信</b><button id="new"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建对话</button><input type="search" id="search" placeholder="搜索对话"><nav id="nav"></nav><div id="groupBar"><select id="groups" aria-label="会话分组"></select><button id="archive">归档</button></div><small>最近会话</small><div id="threads"></div><button id="settingsBtn"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6h3m4 0h11M3 17h10m4 0h4M6 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg>设置与微信</button><button id="exit"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-4-4 4 4-4 4"/></svg>退出登录</button></aside>
 <main class="empty" id="main"><header class="row"><button id="mobile">☰</button><button id="title" title="重命名当前对话">新对话</button><span id="context"></span><button id="theme" title="切换深浅主题"></button></header>
 <div id="flow"><div id="historyList"></div></div>
@@ -266,14 +269,16 @@ body button.solid:hover{color:white;background:#104fbe}
 <dialog id="organize"><h2 id="threadLabel"></h2><label>置顶<input type="checkbox" id="pin"></label><label>归档<input type="checkbox" id="archived"></label><input placeholder="分组名称，留空移出分组" id="groupName" maxlength="30"><div class="row"><button id="cancelGroup">取消</button><button class="solid" id="saveGroup">保存</button></div></dialog><dialog id="dropChat"  aria-labelledby="dropTitle"><h2 id="dropTitle">删除这段会话？</h2><p id="dropName"></p><small>会从栖信历史和任务中心移除整段对话，无法在页面恢复。保留工作文件和 Harness 本地记录。</small><div class="row"><button id="dropNo" autofocus>取消</button><button id="dropYes">删除会话</button></div></dialog><dialog id="studio" ><div class="row"><h2 id="deskTitle"></h2><button id="exitDesk">关闭</button></div><div id="warn" role="alert"></div><div id="content"></div></dialog><section id="settings" hidden aria-label="应用设置">
 <div class="prefRail"><button id="close"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>返回聊天</button><h2>设置</h2><nav class="prefNav" id="prefNav" aria-label="设置分类"><button data-page="model"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 19v3m6-3v3"/></svg>模型连接</button><button data-page="general"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6h3m4 0h11M3 17h10m4 0h4M6 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg>通用设置</button><button data-page="permissions"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM9 12l2 2 4-5"/></svg>用户权限</button><button data-page="folders"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7V5q0-1 1-1h5l3 3h8q1 0 1 1v11H3zM3 10h18"/></svg>工作目录</button><button data-page="system"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 4h16q1 0 1 1v5H3V5q0-1 1-1ZM3 14h18v5q0 1-1 1H4q-1 0-1-1ZM7 7h1m-1 10h1"/></svg>飞牛账号</button><button data-page="services"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>应用连接</button><button data-page="wechat"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 0 1-8 8H9l-5 2 1-5a9 9 0 1 1 15-5ZM8 11h.1M12 11h.1M16 11h.1"/></svg>微信与成员</button></nav></div>
 <main id="prefArea" class="prefArea"><div class="prefBody"><div class="prefHeader"><h2 id="prefTitle" tabindex="-1">模型连接</h2><button id="appearance" title="切换深浅主题"></button><button id="save" class="solid">保存设置</button>
-</div><div data-pane="model" hidden><section class="prefcard"><h3>DeepSeek Harness</h3><small>自备密钥，模型调用可能产生费用。密钥保存在应用数据目录中。对话、工具结果和所读取的文件内容可能发给 DeepSeek。</small>
+</div><div data-pane="model" hidden><section class="prefcard"><h3>DeepSeek Harness</h3><small>初次使用，先检测环境，再填入 API Key 并保存，最后在工作目录中选择可访问的文件夹。</small><button id="probe">检测运行环境</button><small id="probeResult"></small><small>自备密钥，模型调用可能产生费用。密钥保存在应用数据目录中。对话、工具结果和所读取的文件内容可能发给 DeepSeek。</small>
 <input type="password" autocomplete="off" id="key" placeholder="DeepSeek API Key"><label>清除已保存的密钥<input id="forget" type="checkbox"></label>
 <button id="reloadModels">↻ 刷新模型列表</button><small id="modelInfo"></small>
 </section></div><div data-pane="general" hidden><section class="prefcard"><h3>桌面与端口</h3>
  <small>桌面通过飞牛管理员登录。端口直连使用 HTTP，连接码一次有效，2 分钟过期。</small>
  <div class="row"><input type="number" min="1024" max="65535" id="directPort" aria-label="直连端口"><button type="button" id="changePort">应用端口</button></div>
  <div class="row"><button type="button" id="ticket">生成临时连接码</button><a target="_blank" rel="noopener noreferrer" id="directLink">直连打开 ↗</a></div>
- <small id="directInfo" style="user-select:text;overflow-wrap:anywhere"></small></section><section class="prefcard"><h3>对话与任务</h3><div id="flags"></div>
+ <small id="directInfo" style="user-select:text;overflow-wrap:anywhere"></small></section><section class="prefcard"><h3>定时任务</h3><input id="zone" list="zones" placeholder="跟随系统时区"><datalist id="zones"></datalist>
+<label>补跑最近 24 小时内最后一次遗漏的任务<input type="checkbox" id="catchup"></label><button id="saveZone">保存调度设置</button>
+</section><section class="prefcard"><h3>设备与诊断</h3><div id="healthButtons"></div><small id="healthResult"></small><div id="knownDevices"></div></section><section class="prefcard"><h3>对话与任务</h3><div id="flags"></div>
 <details><summary>离线快捷命令</summary><small>仅用于微信 /run，需应用全部权限、终端和快捷命令均已开启。</small><textarea id="scripts" rows="3"></textarea></details>
 </section></div><div data-pane="permissions" hidden><section class="prefcard" id="access"><div class="row"><h3>权限上限</h3><small>网页与微信共用上限</small></div>
 <select id="cap" aria-label="用户权限上限"><option value="read-only">只读</option><option value="workspace-write">工作区写入</option><option value="danger-full-access">应用全部权限</option></select><small id="capDesc"></small>
@@ -428,11 +433,11 @@ if(portable){
  $('directoriesPanel').querySelector('small').textContent='从部署时指定的目录中选择工作空间。添加其他目录后请重启服务。'
  $('root').nextElementSibling.textContent='保存后对网页和微信生效。文件读写仍受系统权限和挂载方式限制。'
 }
-let sid=sessionStorage.nestaskSid||'',bound=false,timer
+let sid=sessionStorage.nestaskSid||(!gatewayBase&&localStorage.nestaskSid)||'',bound=false,timer
 function note(s){$('notice').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',4500)}
 async function api(p,d={}){
  let r=await fetch(gatewayBase+'/'+p,{method:'POST',headers:{[gatewayBase?'X-Nestask-Session':'Authorization']:sid,'Content-Type':'application/json'},body:JSON.stringify(d)})
- if(r.status===401){(delete sessionStorage.nestaskSid,delete sessionStorage.nestaskThread);location.reload();throw Error('请登录')}
+ if(r.status===401){(delete localStorage.nestaskSid,delete sessionStorage.nestaskSid,delete sessionStorage.nestaskThread);location.reload();throw Error('请登录')}
  let a=await r.json();if(a.error)throw Error(a.error);return a
 }
 window.onunhandledrejection=e=>note(e.reason.message)
@@ -455,7 +460,10 @@ async function loadModels(){
 }
 async function refresh(init=false){
  let a=data=await api('state');$('grid').hidden=!$('settings').hidden;$('login').hidden=true
- if(init){displayPort(a.directPort);for(let id in opts)$(id).checked=a[id];for(let id of ['root','scripts'])$(id).value=a[id]
+ if(init){
+ $('zone').value=a.timezone;$('catchup').checked=a.catchup
+ if(!a.ready&&!localStorage.nestaskWelcome){localStorage.nestaskWelcome='1';setTimeout(()=>{if(!data.ready)enterPrefs('model')},100)}
+ displayPort(a.directPort);for(let id in opts)$(id).checked=a[id];for(let id of ['root','scripts'])$(id).value=a[id]
  $('firmware').textContent='fnOS '+a.firmware
  $('authStart').disabled=$('authCheck').disabled=!a.supported
  $('sysmsg').textContent=a.supported?'返回聊天后可在「飞牛管理」选择操作，也可直接描述任务。':'需 fnOS 1.2.0800 或更新版本。'
@@ -487,7 +495,9 @@ function list(){
  const trash=node('button','trash');trash.title='删除会话';trash.setAttribute('aria-label','删除会话 '+title(id))
  trash.innerHTML='<svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>'
  trash.onclick=()=>{if(active[id])return note('请先停止正在运行的任务');dropId=id;$('dropName').textContent=title(id);$('dropChat').showModal()}
- const more=btn('•••',()=>organize(id),'more');more.title='置顶、分组和归档';row.append(b,more,trash);$('threads').append(row)}
+ const more=btn('•••',()=>organize(id),'more');more.title='置顶、分组和归档'
+ if(batching){let c=node('input');c.type='checkbox';c.checked=picked.has(id);c.onchange=()=>{c.checked?picked.add(id):picked.delete(id);batchBar()};b.onclick=()=>c.click();row.append(c);more.hidden=trash.hidden=true}
+ row.append(b,more,trash);$('threads').append(row)}
 }
 let dropId=''
 $('dropNo').onclick=()=>$('dropChat').close()
@@ -522,6 +532,8 @@ function message(x){
   }))
  }
  if(x.seq&&!active[thread]){
+  block.append(btn('从此处分支',async()=>{let r=await api('branch',{thread:x.source,title:title(x.source),seq:x.seq});change(r.thread);await refresh()},'muted'))
+  for(const u of x.undo||[])block.append(btn('撤销 '+u.name,async()=>{if(confirm('恢复修改前的文件内容？')){await api('undo',{key:u.key});note('已恢复 '+u.name)}},'muted'))
   block.append(btn('编辑重发',()=>{fillDraft(x.q);if(x.attachment)note('请重新添加附件')},'muted'))
   block.append(btn(x.interrupted?'继续任务':'重新生成',()=>{if(attachments[thread]||$('q').value)return note('请先处理当前草稿');if(x.attachment||x.q.startsWith('/')||x.steps?.[0]?.startsWith('飞牛 · ')){fillDraft(x.q);note('请检查指令和附件后发送');return}
   if(!confirm('会在当前会话追加一条请求，可能再次执行工具。继续吗？'))return
@@ -540,13 +552,60 @@ function render(scroll=true){
  $('q').required=!active[thread]&&!attachments[thread];if(scroll)$('flow').scrollTop=$('flow').scrollHeight
 }
 async function watch(id,key){
- if(polls[key])return;polls[key]=true
- try{while(true){
- let x=await api('job',{job:key});pending[id]=x
- if(x.done){delete pending[id];delete active[id];if(!data.history)mem.unshift(x);await refresh();break}
- if(id===thread){let f=$('flow');render(f.scrollHeight-f.scrollTop-f.clientHeight<120)}else list()
- await new Promise(r=>setTimeout(r,220))
- }}catch(e){delete active[id];delete pending[id];render();note(e.message)}finally{delete polls[key]}
+ if(polls[key])return
+ polls[key]=true
+ let fails=0,slow=false,x={}
+ const update=delta=>{
+  if(active[id]!==key)return
+  Object.assign(x,delta);pending[id]=x
+  if(id!==thread){list();return}
+  const flow=$('flow'),stick=flow.scrollHeight-flow.scrollTop-flow.clientHeight<120
+  const last=$('historyList').lastElementChild
+  if(last?.dataset.live===key){
+   let fresh=message(x);fresh.dataset.live=key;last.replaceWith(fresh);showCard();syncComposer()
+   if(stick)flow.scrollTop=flow.scrollHeight
+  }else{render(stick);$('historyList').lastElementChild.dataset.live=key}
+ }
+ try{
+  while(active[id]===key){
+   try{
+    if(!x.done&&slow)update(await api('job',{job:key}))
+    else if(!x.done){
+     const ctl=new AbortController()
+     let timeout
+     try{
+      const alarm=()=>{clearTimeout(timeout);timeout=setTimeout(()=>ctl.abort(),16000)}
+      alarm()
+      const res=await fetch(gatewayBase+'/events',{method:'POST',headers:{[gatewayBase?'X-Nestask-Session':'Authorization']:sid,'Content-Type':'application/json'},body:JSON.stringify({job:key}),signal:ctl.signal})
+      if(!res.ok||!res.body||!res.headers.get('content-type')?.includes('text/event-stream'))throw Error('连接中断')
+      const reader=res.body.getReader(),decoder=new TextDecoder()
+      let buf=''
+      while(active[id]===key&&!x.done){
+       const {done,value}=await reader.read()
+       if(done)break
+       alarm();buf+=decoder.decode(value,{stream:true})
+       const frames=buf.split('\n\n');buf=frames.pop()
+       for(const f of frames)if(f.startsWith('data: ')){const d=JSON.parse(f.slice(6));if(Object.keys(d).length)update(d)}
+      }
+     }finally{clearTimeout(timeout);ctl.abort()}
+    }
+    if(x.done){
+     if(active[id]!==key)break
+     delete pending[id];delete active[id]
+     if(!data.history&&!mem.includes(x))mem.unshift(x)
+     try{await refresh()}catch(e){active[id]=key;throw e}
+     break
+    }
+    fails=0
+    if(slow)await new Promise(r=>setTimeout(r,1200))
+   }catch(e){
+    slow=true;fails++
+    if(fails===1)note('连接中断，正在恢复任务进度')
+    await new Promise(r=>setTimeout(r,Math.min(10000,800*fails)))
+    if(fails>=2)try{const a=await api('state');if(a.active[id]!==key){delete active[id];delete pending[id];await refresh();break}}catch{}
+   }
+  }
+ }finally{delete polls[key]}
 }
 $('box').onsubmit=async e=>{
  e.preventDefault();let id=thread,q=$('q').value.trim()
@@ -697,11 +756,12 @@ $('ticket').onclick=async()=>{
  setTimeout(()=>{if($('directInfo').textContent===code)$('directInfo').textContent='连接码已过期'},120000)
 }
 $('enter').onclick=async()=>{try{
- sid=sessionStorage.nestaskSid=(await api('login',{code:$('pw').value})).sid
+ sid=sessionStorage.nestaskSid=(await api('login',{code:$('pw').value,remember:$('rememberDevice').checked,label:navigator.platform+' · '+new Date().toLocaleDateString()})).sid
+ if(!gatewayBase&&$('rememberDevice').checked)localStorage.nestaskSid=sid
  $('pw').value='';await refresh(true);routePrefs()
  }catch(e){$('loginTip').textContent=e.message}}
 $('pw').onkeydown=e=>{if(e.key==='Enter')$('enter').click()}
-$('exit').onclick=async()=>{await api('logout');(delete sessionStorage.nestaskSid,delete sessionStorage.nestaskThread);location.reload()}
+$('exit').onclick=async()=>{await api('logout');(delete localStorage.nestaskSid,delete sessionStorage.nestaskSid,delete sessionStorage.nestaskThread);location.reload()}
 $('save').onclick=async()=>{let d={permission:$('cap').value,tools:Object.fromEntries(Object.keys(rights).map(k=>[k,$('gate-'+k).checked]))};for(let id of [...Object.keys(opts),'forget'])d[id]=$(id).checked;for(let id of ['key','model','root','scripts'])d[id]=$(id).value;$('save').disabled=true
  try{await api('save',d);$('key').value='';$('forget').checked=false;await refresh(true);note('设置已保存')}
  finally{$('save').disabled=false}}
@@ -808,6 +868,7 @@ function editEntry(x={}){
  a.placeholder={timer:'例如，检查工作目录里最近新增的文件，按类型汇总',memory:'例如，报告使用中文，容量统一用 GiB',skill:'写下可复用的步骤，使用时会填入聊天框供你修改'}[kind]
  const day=node('select'),clock=node('input');clock.type='time';clock.value=x.clock||'08:00'
  days.forEach((v,i)=>day.add(new Option(v,i-1)));day.value=x.day??-1
+ const reuse=node('select');reuse.add(new Option('使用新令牌或公开访问',''))
  const push=node('input'),pat=node('input'),spec=node('textarea'),mode=node('select')
  if(x.draft){
   hint('请核对任务和授权网站，仅向你信任的数据源授权。')
@@ -826,8 +887,10 @@ function editEntry(x={}){
   spec.value=JSON.stringify(x.report||{base:'',sources:{data:'/'},metrics:[{label:'数量',source:'data',field:'count',delta:true}]},null,2)
   pat.type='password';pat.autocomplete='new-password';pat.placeholder=x.configured?'已配置令牌，留空保留':'访问令牌（可选，仅发送到数据源）'
   const help=node('small','','仅通过 HTTPS 读取数字。base 为接口地址，sources 为查询路径，metrics 为字段和显示名。数组使用 * 求和，delta 显示增量。')
-  content.append(mode,help,spec,pat)
-  mode.onchange=()=>{const enabled=mode.value==='report';help.hidden=spec.hidden=pat.hidden=!enabled;a.placeholder=enabled?'汇总说明（可选）':'输入定时任务内容'}
+  for(const old of allDesk.items.filter(v=>x.draft&&v.configured&&v.report?.base===x.report?.base))reuse.add(new Option('复用授权 · '+old.title,old.id))
+  reuse.onchange=()=>{pat.disabled=!!reuse.value;if(reuse.value)pat.value=''}
+  content.append(mode,help,spec,reuse,pat)
+  mode.onchange=()=>{const enabled=mode.value==='report';reuse.hidden=!enabled||reuse.options.length===1;help.hidden=spec.hidden=pat.hidden=!enabled;a.placeholder=enabled?'汇总说明（可选）':'输入定时任务内容'}
   mode.onchange()
  }
  if(kind==='timer'){
@@ -844,12 +907,12 @@ function editEntry(x={}){
  push.type='checkbox';push.checked=!!x.push;push.style.cssText='flex:none;width:18px;height:18px'
  content.append(line(push,node('span','','将完整结果发送至主绑定微信')))
  mode.onchange()
- content.append(line(day,clock));hint('北京时间 · 只读运行 · 仅当前工作空间启用且保留历史时执行。错过不补跑。')}
+ content.append(line(day,clock));hint('只读运行 · 按创建时的工作区执行 · 当前时间 '+data.clock+' · '+(data.catchup?'自动补跑':'不补跑')+'')}
  else hint('请勿保存密码或密钥。保存后立即启用。')
  content.append(line(btn('取消',()=>openPage(kind)),btn(x.draft?'验证并创建':'保存',async()=>{
  const report=mode.value==='report'?JSON.parse(spec.value):null
  if(report&&x.draft&&report.base!==x.report?.base&&!confirm('数据源已更改，确认访问 '+report.base+'？'))return
- await openPage(kind,{op:'put',draft:x.draft,id:x.id,kind,text:a.value||(report?'数据汇总':''),title:t.value,clock:clock.value,day:Number(day.value),push:push.checked,report,credential:report?pat.value:''})
+ await openPage(kind,{op:'put',draft:x.draft,id:x.id,kind,text:a.value||(report?'数据汇总':''),title:t.value,clock:clock.value,day:Number(day.value),push:push.checked,report,reuse:report?reuse.value:'',credential:report?pat.value:''})
  },'solid')))
  a.focus()
 }
@@ -861,7 +924,26 @@ async function openPage(id,d={}){
  const info=await api('desk',id==='devices'?{}:d)
  if(page!==id||!panel.open)return
  allDesk=info;content.replaceChildren();panel.scrollTop=0
+ if(info.preview){content.append(node('strong','','验证通过 · 已保存计划'),node('pre','',info.preview));hint('以上为试运行结果，未发送微信。')}
  if(id==='snapshots'){
+  const file=node('input');file.type='file';file.accept='.json';file.hidden=true
+  const status=node('small')
+  file.onchange=async()=>{
+   try{
+    const f=file.files[0];if(!f||f.size>23500000)throw Error('请选择 23 MB 以内的备份')
+    const d=JSON.parse(await f.text())
+    if(d.format!=='nestask-1')throw Error('文件格式不正确')
+    if(!confirm('仅导入自己信任的备份。将追加 '+d.log.length+' 条消息与 '+d.items.length+' 项内容，恢复默认模型，导入的任务与记忆均停用。继续吗？'))return
+    const result=await api('import',d)
+    await refresh(true);status.textContent='已导入 '+result.threads+' 个会话和 '+result.items+' 项内容，请核对并重新配置授权。'
+   }catch(e){status.textContent=e.message}
+   finally{file.value=''}
+  }
+  content.append(line(node('strong','','跨设备迁移'),btn('导出工作区',async()=>{
+   const d=await api('export'),a=node('a'),url=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}))
+   a.download='nestask-'+new Date().toISOString().slice(0,10)+'.json';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+  }),btn('导入备份',()=>file.click())),file,status)
+  hint('包含当前目录的会话文本、记忆、技能、任务与默认模型。明文备份可能含私人内容，请妥善保存。不迁移附件、工作文件、密钥和微信绑定。')
   const r=await api('snapshots')
   if(page!==id)return
   content.append(line(node('strong','','栖信工作区'),btn('立即备份',async()=>{await api('snapshots',{op:'create'});await openPage(id)})))
@@ -905,6 +987,10 @@ async function openPage(id,d={}){
   content.append(line(node('strong','',running.length+' 项未完成'),btn('用量与费用',()=>openPage('bills')),btn('刷新',()=>openPage(id))))
   for(let [source,key,x] of running){
    const item=x.phase==='queued'?x:pending[source]
+   const act=async op=>{await api('queue',{job:key,op});await openPage(id)}
+   const actions=line(btn(x.paused?'继续':x.phase==='queued'?'暂停':'下一步暂停',()=>act(x.paused?'resume':'pause')))
+   if(x.phase==='queued')actions.append(btn('移到队首',()=>act('first')))
+   content.append(actions)
    content.append(line(btn((x.phase==='queued'?'排队 · ':item?.approval?'待确认 · ':'运行中 · ')+(item?.q||title(source)),()=>jump(source),'jobname'),btn('停止',async()=>{await api('stop',{job:key});await openPage(id)})))
   }
   if(data.bound&&data.history){
@@ -1142,6 +1228,55 @@ function manage(){
  }
 }
 
+
+let batching=false,picked=new Set()
+const batch=node('div');batch.id='batchBar';$('threads').before(batch)
+function batchBar(){
+ batch.replaceChildren(btn(batching?'取消 · '+picked.size:'批量管理',()=>{batching=!batching;picked.clear();batchBar();list()}))
+ if(batching)for(const action of ['置顶',archiveView?'取消归档':'归档','删除'])batch.append(btn(action,async()=>{
+  let ids=[...picked];if(!ids.length)return
+  if(ids.some(id=>active[id]))return note('请先取消选择运行中的任务')
+  if(action==='删除'&&!confirm('永久删除所选 '+ids.length+' 个会话？'))return
+  for(let id of ids){
+   if(action==='删除')await api('delete-thread',{thread:id})
+   else await api('tag',{thread:id,...data.tags[id],...(action==='置顶'?{pin:true}:{archive:!archiveView})})
+   picked.delete(id)
+  }
+  if(ids.includes(thread)&&action==='删除')change(fresh())
+  batching=false;batchBar();await refresh()
+ }))
+}
+batchBar()
+$('q').addEventListener('keydown',async e=>{
+ if(e.key!=='@'||e.isComposing||e.ctrlKey||e.metaKey||!data.root)return
+ const q=$('q'),pos=q.selectionStart
+ if(pos&&!/\s/.test(q.value[pos-1]))return
+ e.preventDefault()
+ const name=prompt('引用工作区内文件，填写相对路径。发送时会将文件内容交给模型。留空输入 @')
+ if(name===null)return
+ if(!name){q.setRangeText('@',pos,pos,'end');return}
+ if(attachments[thread]||uploader)return note('请先移除已有附件')
+ const id=thread;uploader=true
+ try{attachments[id]=await api('reference',{name});syncComposer()}finally{uploader=false}
+})
+for(const z of Intl.supportedValuesOf?.('timeZone')||['Asia/Shanghai','UTC'])$('zones').append(new Option(z,z))
+$('saveZone').onclick=async()=>{await api('preferences',{timezone:$('zone').value.trim(),catchup:$('catchup').checked});await refresh();note('调度时间已保存 · '+data.clock)}
+$('probe').onclick=async()=>{const out=$('probeResult');out.textContent='正在使用模拟模型检测…';try{out.textContent=(await api('harness-check')).ready?'运行环境可用，未调用付费模型':'请检查安装'}catch(e){out.textContent=e.message}}
+async function devicesList(revoke){
+ const r=await api('preferences',{revoke})
+ $('knownDevices').replaceChildren(...r.devices.map(x=>line(node('small','',x.label+(x.here?' · 当前设备':'')+' · 到期 '+new Date(x.until*1000).toLocaleDateString()),btn('退出登录',()=>devicesList(x.id)))))
+ if(!r.devices.length)$('knownDevices').textContent='没有保持登录的设备'
+}
+$('healthButtons').append(btn('登录设备',()=>devicesList()),btn('导出脱敏诊断',async()=>{
+ const d=await api('diagnostics'),url=URL.createObjectURL(new Blob([JSON.stringify(d,null,2)],{type:'application/json'}))
+ const a=node('a');a.href=url;a.download='nestask-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000)
+}),btn('检查更新',async()=>{
+ const out=$('healthResult');out.textContent='正在查询公开版本…'
+ try{const r=await fetch('https://raw.githubusercontent.com/formqi/nestask/main/version.json',{cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'})
+ if(!r.ok)throw Error()
+ const v=await r.json();out.textContent='当前源码 '+data.build+' · 公开源码 '+v.build+'\n'+v.notes}
+ catch{out.textContent='暂时无法访问公开版本记录'}
+}))
 if(gatewayBase){$('login').hidden=true;$('exit').hidden=true}
 if(sid)refresh(true).then(routePrefs)
 else if(gatewayBase)$('enter').click()

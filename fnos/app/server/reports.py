@@ -91,7 +91,7 @@ def collect(row,cred,stamp):
         for m in spec['metrics']:
             if m['source']==name:stats[m['label']]=measure(data,m)
     prev=cred.get('previous') or {}
-    lines=[row['title'],stats['stamp']+' 北京时间',row['text'][:150],'']
+    lines=[row['title'],stats['stamp']+stamp.strftime(' %Z'),row['text'][:150],'']
     for m in spec['metrics']:
         k=m['label']
         delta=f"（{stats[k]-prev[k]:+d}）" if m.get('delta') and type(prev.get(k))==int and type(stats[k])==int else ''
@@ -99,10 +99,10 @@ def collect(row,cred,stamp):
     if prev:lines+=['','括号内为较 '+prev['stamp']+' 的变化']
     return '\n'.join(lines),stats
 
-GUIDE="""用户要定时、订阅数据、日报或周期推送时，一律使用栖信定时任务，禁止另装脚本或系统计划。结合多轮消息收集目标、指标、北京时间、推送渠道，缺什么问什么。先核实官方文档，未知接口不要编造。用 service 的 action=plan_timer 提交待配置草稿，arguments 格式为 {title,text,clock:"HH:MM",day:-1每天或0至6表示周一至周日,push:是否推送主微信,report:{base:HTTPS基础地址,sources:{自取查询名:"/相对路径"},metrics:[{label:展示名,source:查询名,field:"a.*.b"数组求和或点分数字路径,delta:true,filter:可选{field:同级字段,contains:小写子串,suffix:小写后缀}}]},authUrl:官方生成令牌的HTTPS链接,scope:最小只读权限和授权步骤,requiresToken:true}。可用 {page} 作为分页参数并在report指定pageSize，默认100。只支持GET数字统计和可选Bearer认证。普通只读任务用text写执行说明，省略report和授权字段。不得包含凭据，不要让用户在微信或对话中发令牌。返回草稿后说明怎么授权，在栖信定时任务填入后自动验证创建，勿宣称已经启用。"""
+GUIDE="""用户要定时、订阅数据、日报或周期推送时，一律使用栖信定时任务，禁止另装脚本或系统计划。结合多轮消息收集目标、指标、系统设置的时间、推送渠道，缺什么问什么。先核实官方文档，未知接口不要编造。用 service 的 action=plan_timer 提交待配置草稿，arguments 格式为 {title,text,clock:"HH:MM",day:-1每天或0至6表示周一至周日,push:是否推送主微信,report:{base:HTTPS基础地址,sources:{自取查询名:"/相对路径"},metrics:[{label:展示名,source:查询名,field:"a.*.b"数组求和或点分数字路径,delta:true,filter:可选{field:同级字段,contains:小写子串,suffix:小写后缀}}]},authUrl:官方生成令牌的HTTPS链接,scope:最小只读权限和授权步骤,requiresToken:true}。可用 {page} 作为分页参数并在report指定pageSize，默认100。只支持GET数字统计和可选Bearer认证。普通只读任务用text写执行说明，省略report和授权字段。不得包含凭据，不要让用户在微信或对话中发令牌。返回草稿后说明怎么授权，在栖信定时任务填入后自动验证创建，勿宣称已经启用。"""
 
 def plan(s,j,args):
-    if not s['history'] or j.get('timer') or j.get('mode') not in ('微信','harness'):raise ValueError('请开启历史并使用主账号')
+    if j.get('timer') or j.get('mode') not in ('微信','harness'):raise ValueError('请使用主账号')
     p={k:args[k] for k in ('title','text','clock','day','push','report','authUrl','scope','requiresToken') if k in args}
     if not p.get('title') or not p.get('text') or not re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',p.get('clock','')) or p.get('day') not in range(-1,7):raise ValueError('请补齐名称、说明和执行时间')
     if p.get('report'):validate(p['report'])

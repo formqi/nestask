@@ -31,7 +31,7 @@ def pending():
     with conn() as c:return [(key,json.loads(raw)) for key,raw in c.execute('select id,entry from pending order by rowid')]
 def begin(j):
     if j['remember']:
-        rec={k:j.get(k) for k in ('source','q','model','mode','at','review','root','timer','attachment','_policy','_delivery')}
+        rec={k:j.get(k) for k in ('source','q','model','mode','at','review','root','timer','_revision','attachment','_policy','_delivery')}
         rec.update(phase='queued',attempt=0)
         with conn() as c:c.execute('insert into pending values(?,?,?)',(j['id'],j['source'],dump(rec)))
 def mark(j,phase,step=''):
@@ -85,3 +85,12 @@ def flush(send):
 
 def latest():
     with conn() as c:return c.execute('select coalesce(max(id),0) from log').fetchone()[0]
+
+def pause(j):
+    with conn() as c:
+        c.execute('begin immediate')
+        row=c.execute('select entry from pending where id=?',(j['id'],)).fetchone()
+        if row:
+            x=json.loads(row[0])
+            x['paused']=j['paused']
+            c.execute('update pending set entry=? where id=?',(dump(x),j['id']))

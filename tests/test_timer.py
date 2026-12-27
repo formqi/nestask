@@ -35,7 +35,28 @@ class TimerTests(unittest.TestCase):
         self.state['root'] = '/demo'
         self.call(op='toggle', id=timer['id'])
         self.tick()
-        self.assertFalse(self.calls)
+        self.assertEqual(len(self.calls),1)
+
+    def test_no_history(self):
+        self.call(**self.params)
+        self.state['history']=False
+        self.tick()
+        self.assertEqual(len(self.calls),1)
+
+    def test_catchup(self):
+        from unittest.mock import patch
+        now=datetime.datetime(2026,1,2,21,15)
+        with patch('desk.time.time',return_value=now.timestamp()-3600):
+            self.call(**self.params)
+            self.state['schedulerAt']=desk.time.time()
+        with patch('desk.time.time',return_value=now.timestamp()):
+            for _ in range(2):
+                desk.tick(self.state,self.state.update,lambda *a,**kw:self.calls.append(kw),now)
+        self.assertEqual(len(self.calls),1)
+
+    def test_zone(self):
+        self.assertEqual(desk.now('UTC').utcoffset(),datetime.timedelta(0))
+
 
     def test_token_lifecycle(self):
         report = dict(base='https://example.org', sources={'data': '/stats'},

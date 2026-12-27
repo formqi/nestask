@@ -1,5 +1,5 @@
 """Per-turn tool review for the SDK Messages endpoint, local to each runtime."""
-import risk,relaytools
+import risk,relaytools,enhancements
 import json,secrets,time,threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
@@ -72,6 +72,8 @@ def gateway(job,key,guard):
             if self.path.split('?')[0]!='/v1/messages' or self.headers.get('x-api-key')!=ticket or not guard():
                 return self.send_error(403)
             try:
+                while job.get('paused') and guard():time.sleep(.2)
+                if not guard():return self.send_error(403)
                 n=int(self.headers['Content-Length'])
                 if not 0<n<64000000:raise ValueError()
                 body=json.loads(self.rfile.read(n))
@@ -90,6 +92,7 @@ def gateway(job,key,guard):
                     relaytools.local(job,blocks,body,guard)
                 else:raise ValueError('工具调用次数过多')
                 for name,params in requested:
+                    while job.get('paused') and guard():time.sleep(.2)
                     relaytools.preview(job,name,params)
                     if not decision(job,name,params,guard):
                         job['blocked']='本次工具调用未获允许，已停止。'
@@ -100,6 +103,7 @@ def gateway(job,key,guard):
                     if name not in SAFE:
                         import journal
                         journal.mark(job,'effect',name)
+                for name,params in requested:enhancements.capture(job,name,params)
                 return self.send(200,'text/event-stream',raw)
             except HTTPError as e:return self.send(e.code,'application/json',e.read(65536))
             except Exception:

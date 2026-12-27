@@ -9,6 +9,7 @@ def event(j,title,details=''):
     j['trace']=j['trace'][-30:]
 def preview(j,name,args):
     detail=str(args.get('command','')) if name=='bash' else ''
+    if name in ('read','read_image','glob','grep'):detail=str(args.get('file_path',args.get('path','')))
     if name in ('write','edit'):
         path=args.get('file_path','')
         detail=str(path)
