@@ -18,9 +18,10 @@ MODES=('readonly','ask','smart','auto')
 class Fixed(HTTPRedirectHandler):
     def redirect_request(self,*a):return None
 
-def decision(job,name,args,guard,service_read=False):
-    if not guard() or not (allowed(job,name) or service_read and job["tools"]["other"]):return False
-    if not service_read and (job['review']=='readonly' or job['limit']=='read-only'):
+def decision(job,name,args,guard,service_read=False,device_write=False):
+    device_write=bool(device_write and job.get('_ownerControl') and job['tools']['other'] and job['review']!='readonly')
+    if not guard() or not (device_write or allowed(job,name) or service_read and job["tools"]["other"]):return False
+    if not service_read and not device_write and (job['review']=='readonly' or job['limit']=='read-only'):
         if name not in SAFE or args.get('sandbox_permissions') not in (None,'','use_default'):return False
     if args.get('sandbox_permissions') not in (None,'','use_default') and job['limit']!='danger-full-access':return False
     if job['review'] in ('auto','readonly') or risk.inspect(job,name,args,SAFE):return True

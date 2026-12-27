@@ -85,7 +85,11 @@ def action(a):
         import itertools
         return '\n'.join(x.name for x in itertools.islice(path('.').iterdir(),120)) or '空目录'
     raise ValueError('无效操作')
-from deepseek_harness import DeepSeekHarness
+import providers,scenes
+try:
+    from deepseek_harness import DeepSeekHarness
+except ImportError:
+    DeepSeekHarness=None
 runtimes={}
 def toolset():
     return {k:state.get('tools',{}).get(k,True) for k in review.GROUPS}
@@ -97,6 +101,7 @@ def harness_runtime(root,model,probe_home=None,**options):
     for folder in (home,private,cache):
         check(not folder.is_symlink(),'运行目录不可为符号链接')
         folder.mkdir(mode=0o700,exist_ok=True)
+    check(DeepSeekHarness is not None,'未安装 DeepSeek Harness，请检查环境或切换兼容接口')
     return DeepSeekHarness(cwd=root,dsh_home=str(home),env={'HOME':str(private),'XDG_CACHE_HOME':str(cache),'PKG_NATIVE_CACHE_PATH':str(cache)},
                            model=model,shutdown_timeout_seconds=4,**options)
 
@@ -146,9 +151,34 @@ def workspace(j):
     grants.verify(env)
     return env
 
+def finish_response(j,guard):
+    if j.get('_timerPlan') and not j['failed'] and guard():
+        proposal=j['_timerPlan']
+        with lock:
+            drafts=dict(state.get('timerDrafts',{}))
+            drafts[j['source']]=dict(proposal,root=state['root'])
+            save(timerDrafts=dict(list(drafts.items())[-50:]))
+        j['timerDraft']=proposal['draft']
+        j['needsAccess']=False
+        j['result']+='\n\n待配置 · '+proposal['title']+' · '+proposal['clock']+' '+(state.get('timezone') or '系统时间')
+        if proposal.get('authUrl'):j['result']+='\n授权入口（请核对域名） '+proposal['authUrl']+'\n'+proposal.get('scope','')
+        j['result']+='\n请到栖信 → 定时任务 → 待配置，完成后自动创建。不要在聊天中发送密钥。'
+    if j.get('needsAccess'):
+        j['result']+='\n待配置 · '+j.get('gap','请检查服务授权')+'。请前往设置 → 应用连接，完成后在本会话继续。'
+    if j.get('_uncertain') or (j.get('_changed') and not j.get('_checked')):
+        j['result']+='\n栖信未能核实最终状态，请先查询结果，不要重复提交。'
+    if j.get('_service') and j.get('_clients'):
+        for client,_ in j['_clients'].values():
+            if client.item['secret']:j['result']=j['result'].replace(client.item['secret'],'[已隐藏]')
+    if not j['result']:j['result']='未收到文本回复，请检查模型、账户余额和网络。'
+
 def drive(j):
     j['tools']=toolset()
-    check(state['key'],'请先设置 DeepSeek API Key')
+    alt=state.get('providers',{}).get(j['model'])
+    if not alt:
+        check(not j['model'].startswith(providers.PREFIX),'模型连接已失效')
+        check(state['key'],'请先设置 DeepSeek API Key 或选择已保存的模型')
+        check(DeepSeekHarness is not None,'未安装 DeepSeek Harness，可使用兼容接口')
     source=j['source']
     check(not j['q'].lstrip().startswith('/'),'请用自然语言描述任务，权限在下拉框中切换')
     env=workspace(j)
@@ -161,9 +191,10 @@ def drive(j):
     def guard():
         return (not j.get('_owner') or (j['_owner']==state.get('owner') and j['_bot']==state.get('token'))) and not j['stop'] and toolset()==j['tools'] and not j.get('blocked') and state['enabled'] and members.MODES.index(mode)<=members.MODES.index(state.get('permission','read-only'))
     if j.get('id') and not j.get('timer') and j['tools']['other'] and not j.get('attachment'):
+        j['_ownerControl']=bool(j.get('_login') or j.get('_owner') and j.get('_owner')==state.get('owner'))
         def service_action(args):
             def approve(name,params,read):
-                if not review.decision(j,name,params,guard,service_read=read):
+                if not review.decision(j,name,params,guard,service_read=read,device_write=not read and name.startswith(('设备 · ','场景 · '))):
                     j['blocked']='未批准 '+name+'，已停止。'
                     return False
                 return True
@@ -172,6 +203,14 @@ def drive(j):
                 except ValueError as exc:raise services.Problem(str(exc))
             return services.operate(state,j,args,guard,approve)
         j['_service']=service_action
+    if alt:
+        check(not j.get('_image'),'兼容接口目前仅支持文本和文档')
+        j['providerId']=alt['id']
+        prior=journal.page(src=source,limit=6) if j.get('remember') and not j.get('timer') else []
+        j['result']=providers.chat(alt,j,guard,prior)
+        finish_response(j,guard)
+        j['steps']=['模型已回复']
+        return j['result']
     key=hashlib.sha256((source+'\0'+root).encode()).hexdigest()
     sessions_map=state.get('harness_ids',{})
     existing=sessions_map.get(key)
@@ -209,25 +248,7 @@ def drive(j):
             if j.get('blocked'):j['failed']=True;j['result']=j['blocked']
             elif r.final_response:j['result']=r.final_response.replace(state['key'],'***')
             if r.finish_reason=='error':j['failed']=True
-            if j.get('_timerPlan') and not j['failed'] and guard():
-                proposal=j['_timerPlan']
-                with lock:
-                    drafts=dict(state.get('timerDrafts',{}))
-                    drafts[j['source']]=dict(proposal,root=state['root'])
-                    save(timerDrafts=dict(list(drafts.items())[-50:]))
-                j['timerDraft']=proposal['draft']
-                j['needsAccess']=False
-                j['result']+='\n\n待配置 · '+proposal['title']+' · '+proposal['clock']+' '+(state.get('timezone') or '系统时间')
-                if proposal.get('authUrl'):j['result']+='\n授权入口（请核对域名） '+proposal['authUrl']+'\n'+proposal.get('scope','')
-                j['result']+='\n请到栖信 → 定时任务 → 待配置，完成后自动创建。不要在聊天中发送密钥。'
-            if j.get('needsAccess'):
-                j['result']+='\n待配置 · '+j.get('gap','请检查服务授权')+'。请前往设置 → 应用连接，完成后在本会话继续。'
-            if j.get('_uncertain') or (j.get('_changed') and not j.get('_checked')):
-                j['result']+='\n栖信未能核实最终状态，请先查询结果，不要重复提交。'
-            if j.get('_service') and j.get('_clients'):
-                for client,_ in j['_clients'].values():
-                    if client.item['secret']:j['result']=j['result'].replace(client.item['secret'],'[已隐藏]')
-            if not j['result']:j['result']='未收到文本回复，请检查模型、账户余额和网络。'
+            finish_response(j,guard)
             if j.get('mode')!='timer' and not existing and state['history'] and j['remember']:
                 with lock:save(harness_ids={**state.get('harness_ids',{}),key:sid},session_sources={**state.get('session_sources',{}),key:source})
         finally:runtimes.pop(source,None)
@@ -591,14 +612,15 @@ jobs={}
 condition=threading.Condition(lock)
 available=[]
 def choices():
-    return available or list(dict.fromkeys([state['model'],'deepseek-flash','deepseek-v4-pro']))
+    native=available or ['deepseek-flash','deepseek-v4-pro']
+    return list(dict.fromkeys(native+list(state.get('providers',{}))+[state['model']]))
 def models():
     if not state['key']:return choices()
     r=call('https://api.deepseek.com/models',headers={'Authorization':'Bearer '+state['key']},timeout=12)
     ids=list(dict.fromkeys(x['id'] for x in r['data'] if x.get('id')))
     check(ids,'没有可用模型')
     available[:]=ids
-    return ids
+    return choices()
 def notify_done(j,token):
     with lock:
         if not token or state.get('token')!=token or not state.get('notify') or not state.get('owner_context'):return
@@ -609,6 +631,11 @@ def notify_done(j,token):
         journal.enqueue('owner',msg)
         with lock:
             if state.get('token')==token:save(pushError=True)
+def scene_clock():
+    while True:
+        try:scenes.tick(state,save,lock,desk.now(state.get('timezone','')))
+        except Exception as e:print('scene:',type(e).__name__,flush=True)
+        time.sleep(10)
 def clockwork():
     clean_at=0
     while True:
@@ -707,7 +734,7 @@ def runjob(j):
                         journal.finish(j,None)
                     else:
                         entry={k:j[k] for k in ('source','mode','q','model','steps','result','at','failed','elapsed','usage','review')}
-                        entry.update(undo=ext.finish_edits(j),timerDraft=j.get('timerDraft'),needsAccess=j.get('needsAccess',False),recovered=j.get('recovered',False),trace=j.get('trace',[]),attachment=j.get('attachment'),contextUsed=j.get('contextUsed',0),root=j['root'])
+                        entry.update(providerId=j.get('providerId'),undo=ext.finish_edits(j),timerDraft=j.get('timerDraft'),needsAccess=j.get('needsAccess',False),recovered=j.get('recovered',False),trace=j.get('trace',[]),attachment=j.get('attachment'),contextUsed=j.get('contextUsed',0),root=j['root'])
                         journal.finish(j,entry)
                         save(log=[entry]+state['log'][:39])
                 else:journal.finish(j,None)
@@ -773,6 +800,7 @@ def start(d,timer=None,wechat=False,login=None,attachment=None):
 
 def policy(j):
     config=[state.get('permission'),toolset(),j['root'] if j.get('timer') else state.get('root'),[x['id'] for x in services.rows(state).values()]]
+    if j['model'] in state.get('providers',{}):config.append(state['providers'][j['model']]['id'])
     if j['mode']=='微信':config.extend([state.get('owner'),state.get('token')])
     return hashlib.sha256(json.dumps(config,sort_keys=True).encode()).hexdigest()
 def recovered_reply(j):
@@ -927,14 +955,14 @@ class Web(BaseHTTPRequestHandler):
                 response['log']=journal.page() if state['history'] else []
                 active={}
                 response['queue']=[]
-                response.update(build='2.2.0',timezone=state.get('timezone',''),catchup=state.get('catchup',True),clock=desk.now(state.get('timezone','')).strftime('%H:%M %Z'))
+                response.update(build='2.3.0',timezone=state.get('timezone',''),catchup=state.get('catchup',True),clock=desk.now(state.get('timezone','')).strftime('%H:%M %Z'))
                 for j in ext.queued(jobs.copy()):
                     key=j['id']
                     if not j['done']:
                         active.setdefault(j['source'],key)
                         response['queue'].append(dict(job=key,paused=j.get('paused',False),phase=j['phase'],source=j['source'],q=j['q'][:80]))
                 response.update(catalog=journal.summary() if state['history'] else [],tags=state.get('tags',{}))
-                response.update(firmware=grants.version(),supported=grants.compatible(),tools=toolset(),reviews=state.get('reviews',{}),permission=state.get('permission','read-only'),titles=state.get('titles',{}),active=active,bound=bool(state['token']),ready=bool(state['key']),status=status,busy=serial.locked())
+                response.update(firmware=grants.version(),supported=grants.compatible(),tools=toolset(),reviews=state.get('reviews',{}),permission=state.get('permission','read-only'),titles=state.get('titles',{}),active=active,bound=bool(state['token']),ready=bool(state['key'] or state['model'] in state.get('providers',{})),deepseekReady=bool(state['key']),modelChoices=choices(),status=status,busy=serial.locked())
             elif route=='/history':
                 response['log']=journal.page(d.get('before'),d.get('source'))
             elif route=='/search':
@@ -1065,11 +1093,22 @@ class Web(BaseHTTPRequestHandler):
                     check(j and not j['done'] and not j['stop'] and j['source']==d['thread'] and j.get('approval',{}).get('id')==d['id'] and d['id'] and j.get('decision',[None])[0]!=d['id'],'审批已失效')
                     same_login=j.get('_login')==hashlib.sha256(self.headers['Authorization'].encode()).hexdigest()
                     j['decision']=(d['id'],d['allow'] is True,d.get('remember') is True and same_login)
+            elif route=='/providers':
+                if d.get('op')=='probe':response=providers.manage(state,save,d,lambda:False)
+                else:
+                    with lock:response=providers.manage(state,save,d,lambda:bool(runtimes or serial.locked() or any(not j['done'] for j in jobs.values())))
+            elif route=='/runtime-info':
+                response=providers.diagnostics(state['root'],DeepSeekHarness is not None)
+            elif route=='/scenes':
+                response=scenes.manage(state,save,d,lock)
             elif route=='/models':
                 response['models']=models()
             elif route=='/model':
                 check(d['model'] in choices(),'请选择可用模型')
-                save(model=d['model'])
+                with lock:
+                    check(d['model'] in choices(),'模型已更改，请刷新')
+                    save(model=d['model'])
+                    response['ready']=bool(state['key'] or state['model'] in state.get('providers',{}))
             elif route=='/start':
                 with lock:
                     attachment=None
@@ -1133,7 +1172,7 @@ class Web(BaseHTTPRequestHandler):
                     check(not ext.queued(jobs) and not serial.locked(),'请等待任务完成')
                     response=transfer.export(state) if route=='/export' else transfer.restore(state,save,d,choices())
             elif route=='/diagnostics':
-                response=dict(platform='linux' if grants.PORTABLE else 'fnOS',system=grants.version(),modelReady=bool(state['key']),bound=bool(state['token']),workspace=grants.inspect(state['root'])['read'],dataWritable=os.access('.',os.W_OK),freeMiB=shutil.disk_usage('.').free//1048576,queue=len(ext.queued(jobs.copy())),recent=[dict(time=x['at'],failed=bool(x.get('failed')),elapsed=x.get('elapsed')) for x in journal.page(limit=20)])
+                response=dict(platform='linux' if grants.PORTABLE else 'fnOS',system=grants.version(),modelReady=bool(state['key'] or state['model'] in state.get('providers',{})),bound=bool(state['token']),workspace=grants.inspect(state['root'])['read'],dataWritable=os.access('.',os.W_OK),freeMiB=shutil.disk_usage('.').free//1048576,queue=len(ext.queued(jobs.copy())),recent=[dict(time=x['at'],failed=bool(x.get('failed')),elapsed=x.get('elapsed')) for x in journal.page(limit=20)])
             elif route in ('/job','/stop'):
                 j=jobs.get(d['job'])
                 check(j,'找不到任务，请刷新')
@@ -1173,6 +1212,6 @@ if __name__=='__main__':
     recover()
     threading.Thread(target=listen,daemon=True).start()
     threading.Thread(target=clockwork,daemon=True).start()
-    for fun in (retries,alerts):threading.Thread(target=fun,daemon=True).start()
+    for fun in (retries,alerts,scene_clock):threading.Thread(target=fun,daemon=True).start()
     if grants.PORTABLE:threading.Event().wait()
     else:gateway.serve_forever()

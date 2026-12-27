@@ -6,6 +6,10 @@ Ask NesTask in WeChat or a browser to find files, preview changes, or send a dai
 
 ![NesTask chat and task sidebar](docs/images/home.png)
 
+## Linux 2.3.0
+
+Group manually configured Home Assistant entities and Wake-on-LAN devices by room. Grant access per action and run scenes manually or daily. OpenAI-compatible endpoints and Ollama support text, documents and optional service tools. File editing, shell access and web tools still require DeepSeek Harness.
+
 ## Docker quick start
 
 For Synology, ZSpace, UGREEN UGOS and Linux on AMD64 or ARM64, import [compose.yaml](compose.yaml) or run these commands in an empty directory.
@@ -16,10 +20,10 @@ docker compose up -d
 docker compose exec nestask python /opt/nestask/linux/run.py ticket
 ```
 
-Open `http://YOUR-NAS:18762` on a trusted network. Enter the single-use code within 15 minutes and configure your own DeepSeek API key. Use HTTPS or a VPN for remote access.
+Open `http://YOUR-NAS:18762` on a trusted network. Enter the single-use code within 15 minutes and configure DeepSeek Harness, an OpenAI-compatible endpoint or Ollama. Use HTTPS or a VPN for remote access.
 
 - The default image is `ghcr.io/formqi/nestask:latest`. Keep private data in `/data` and mount the files you want to work with at `/workspace`. The default UID and GID are 10001. Start with read-only access.
 - Schedule daily or weekly reports, connect MCP services, or follow the progress of a task from WeChat. The primary WeChat account can run authorized actions without additional prompts.
-- The application runs locally. Prompts, attachment contents and tool results may be sent to DeepSeek. Model usage may incur charges.
+- The application runs locally. Prompts, attachment contents and tool results may be sent to the selected model provider. Model usage may incur charges.
 
 See the [Linux and NAS guide](docs/linux.md) for native systemd installation and volume mappings. The [fnOS native edition](docs/build.md) includes desktop integration. No signed FPK is published here.

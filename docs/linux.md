@@ -11,7 +11,7 @@ docker compose up -d
 docker compose exec nestask python /opt/nestask/linux/run.py ticket
 ```
 
-在可信网络里用浏览器打开 `http://NAS地址:18762`，输入第二条命令输出的连接码。在设置中填入自己的 DeepSeek API Key 并检测运行环境。初始权限为只读。绑定微信后，主微信账号的请求会在授权范围内自动执行。
+在可信网络里用浏览器打开 `http://NAS地址:18762`，输入第二条命令输出的连接码。在设置中检测运行环境并选择 DeepSeek、OpenAI 兼容接口或 Ollama。详见[设备与模型配置](devices.md)。初始权限为只读。绑定微信后，主微信账号的请求会在授权范围内自动执行。
 
 | 平台 | 图形界面部署 |
 | --- | --- |
