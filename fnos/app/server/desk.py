@@ -32,7 +32,7 @@ def library(s,save,d):
         row=dict(kind=kind,text=text,title=d.get('title','').strip()[:60] or text[:28],enabled=True,root=s['root'])
         if kind=='timer':
             require(re.fullmatch(r'(?:[01]\d|2[0-3]):[0-5]\d',d['clock']) and d['day'] in range(-1,7),'时间无效')
-            require(not text.startswith('/') or text in ('/飞牛 容器列表','/飞牛 系统信息','/飞牛 应用列表'),'定时任务仅允许自然语言或系统查询')
+            require(not text.startswith('/') or text in ('/飞牛 容器列表','/飞牛 系统信息','/飞牛 应用列表','/主机 系统信息','/主机 磁盘空间','/主机 实时监控'),'定时任务仅允许自然语言或系统查询')
             row.update(clock=d['clock'],day=d['day'],last=old.get('last',''))
             keys=reports.configure(s,d,key,row,old)
         items[key]=row

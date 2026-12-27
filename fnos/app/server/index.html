@@ -250,7 +250,7 @@ body button.solid:hover{color:white;background:#104fbe}
 #discovered .deskrow{flex-wrap:wrap}
 
 </style>
-<section id="login"><h2><span class="logo" aria-hidden="true"></span>栖信</h2><p id="loginTip">从飞牛桌面打开栖信，在设置 → 通用设置获取临时连接码。</p><details><summary>隐私与使用说明</summary><small>端口直连使用 HTTP，建议通过飞牛 HTTPS 桌面访问。设置密钥并使用模型时，对话、附件内容、工具结果及日志可能发送给 DeepSeek 并产生费用。微信绑定可选，消息和媒体由微信服务传输。缺少微信转写时，主账号语音在 NAS 识别，可能误识别。主账号按授权自动执行。密钥、绑定凭据、记录和备份保存在 NAS，清空网页历史不会清除备份或运行时数据。可在设置清除密钥、解绑微信，并在飞牛中撤销授权。卸载时如需彻底移除，请另核对应用数据、共享文件和备份。</small></details><input type="password" id="pw" placeholder="临时连接码" autocomplete="off"><button id="enter" class="solid">登录</button></section>
+<section id="login"><h2><span class="logo" aria-hidden="true"></span>栖信</h2><p id="loginTip">从飞牛桌面打开栖信，在设置 → 通用设置获取临时连接码。</p><details><summary>隐私与使用说明</summary><small>端口直连使用 HTTP，建议使用 HTTPS 访问。设置密钥并使用模型时，对话、附件内容、工具结果及日志可能发送给 DeepSeek 并产生费用。微信绑定可选，消息和媒体由微信服务传输。缺少微信转写时，主账号语音在 NAS 识别，可能误识别。主账号按授权自动执行。密钥、绑定凭据、记录和备份保存在 NAS，清空网页历史不会清除备份或运行时数据。可在设置清除密钥、解绑微信，并在飞牛中撤销授权。卸载时如需彻底移除，请另核对应用数据、共享文件和备份。</small></details><input type="password" id="pw" placeholder="临时连接码" autocomplete="off"><button id="enter" class="solid">登录</button></section>
 <div id="grid" hidden><aside><b><span class="logo" aria-hidden="true"></span>栖信</b><button id="new"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>新建对话</button><input type="search" id="search" placeholder="搜索对话"><nav id="nav"></nav><div id="groupBar"><select id="groups" aria-label="会话分组"></select><button id="archive">归档</button></div><small>最近会话</small><div id="threads"></div><button id="settingsBtn"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6h3m4 0h11M3 17h10m4 0h4M6 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg>设置与微信</button><button id="exit"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 4H4v16h6m-1-8h12m-4-4 4 4-4 4"/></svg>退出登录</button></aside>
 <main class="empty" id="main"><header class="row"><button id="mobile">☰</button><button id="title" title="重命名当前对话">新对话</button><span id="context"></span><button id="theme" title="切换深浅主题"></button></header>
 <div id="flow"><div id="historyList"></div></div>
@@ -266,7 +266,7 @@ body button.solid:hover{color:white;background:#104fbe}
 <dialog id="organize"><h2 id="threadLabel"></h2><label>置顶<input type="checkbox" id="pin"></label><label>归档<input type="checkbox" id="archived"></label><input placeholder="分组名称，留空移出分组" id="groupName" maxlength="30"><div class="row"><button id="cancelGroup">取消</button><button class="solid" id="saveGroup">保存</button></div></dialog><dialog id="dropChat"  aria-labelledby="dropTitle"><h2 id="dropTitle">删除这段会话？</h2><p id="dropName"></p><small>会从栖信历史和任务中心移除整段对话，无法在页面恢复。保留工作文件和 Harness 本地记录。</small><div class="row"><button id="dropNo" autofocus>取消</button><button id="dropYes">删除会话</button></div></dialog><dialog id="studio" ><div class="row"><h2 id="deskTitle"></h2><button id="exitDesk">关闭</button></div><div id="warn" role="alert"></div><div id="content"></div></dialog><section id="settings" hidden aria-label="应用设置">
 <div class="prefRail"><button id="close"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>返回聊天</button><h2>设置</h2><nav class="prefNav" id="prefNav" aria-label="设置分类"><button data-page="model"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3M9 19v3m6-3v3"/></svg>模型连接</button><button data-page="general"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 6h3m4 0h11M3 17h10m4 0h4M6 6a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0"/></svg>通用设置</button><button data-page="permissions"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 3 4 6v6q0 6 8 10 8-4 8-10V6zM9 12l2 2 4-5"/></svg>用户权限</button><button data-page="folders"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M3 7V5q0-1 1-1h5l3 3h8q1 0 1 1v11H3zM3 10h18"/></svg>工作目录</button><button data-page="system"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M4 4h16q1 0 1 1v5H3V5q0-1 1-1ZM3 14h18v5q0 1-1 1H4q-1 0-1-1ZM7 7h1m-1 10h1"/></svg>飞牛账号</button><button data-page="services"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>应用连接</button><button data-page="wechat"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M20 12a8 8 0 0 1-8 8H9l-5 2 1-5a9 9 0 1 1 15-5ZM8 11h.1M12 11h.1M16 11h.1"/></svg>微信与成员</button></nav></div>
 <main id="prefArea" class="prefArea"><div class="prefBody"><div class="prefHeader"><h2 id="prefTitle" tabindex="-1">模型连接</h2><button id="appearance" title="切换深浅主题"></button><button id="save" class="solid">保存设置</button>
-</div><div data-pane="model" hidden><section class="prefcard"><h3>DeepSeek Harness</h3><small>自备密钥，模型调用可能产生费用。密钥保存在飞牛上。对话、工具结果和所读取的文件内容可能发给 DeepSeek。</small>
+</div><div data-pane="model" hidden><section class="prefcard"><h3>DeepSeek Harness</h3><small>自备密钥，模型调用可能产生费用。密钥保存在应用数据目录中。对话、工具结果和所读取的文件内容可能发给 DeepSeek。</small>
 <input type="password" autocomplete="off" id="key" placeholder="DeepSeek API Key"><label>清除已保存的密钥<input id="forget" type="checkbox"></label>
 <button id="reloadModels">↻ 刷新模型列表</button><small id="modelInfo"></small>
 </section></div><div data-pane="general" hidden><section class="prefcard"><h3>桌面与端口</h3>
@@ -350,7 +350,7 @@ const $=id=>document.getElementById(id),opts={enabled:['接收消息','关闭后
 for(let [id,[t,h]] of Object.entries(opts))$('flags').insertAdjacentHTML('beforeend','<label><div>'+t+'<small>'+h+'</small></div><input type="checkbox" id="'+id+'"></label>')
 async function showDirs(){
  const list=$('dirList');list.replaceChildren()
- $('dirMsg').textContent='正在读取飞牛授权…'
+ $('dirMsg').textContent='正在读取目录…'
  try{
  const r=await api('folders')
  for(const item of r.paths){
@@ -360,7 +360,7 @@ async function showDirs(){
   head.append(radio,name,node('small',item.read?'ok':'warn',item.write?'读写':item.read?'只读':'无权访问'))
   list.append(head)
  }
- $('dirMsg').textContent=!r.synced?'尚未取得飞牛共享目录列表，当前仅显示可核实的本地目录。':r.paths.some(x=>x.path===$('root').value&&x.read)?'已同步飞牛权限':'当前目录未授权，请重新选择。'
+ $('dirMsg').textContent=!r.synced?'尚未取得飞牛共享目录列表，当前仅显示可核实的本地目录。':r.paths.some(x=>x.path===$('root').value&&x.read)?'已同步目录权限':'当前目录未授权，请重新选择。'
  }catch(e){$('dirMsg').textContent=e.message}
 }
 $('checkDirs').onclick=showDirs
@@ -393,7 +393,7 @@ $('authCheck').onclick=()=>fnAction('check')
 
 const rights={files:'文件读取与搜索',modify:'文件写入、编辑与补丁',shell:'终端与后台任务',web:'联网搜索与网页抓取',other:'插件、子代理及其他工具'}
 for(let [id,t] of Object.entries(rights))$('gates').insertAdjacentHTML('beforeend','<label>'+t+'<input type="checkbox" id="gate-'+id+'"></label>')
-$('cap').onchange=()=>{$('capDesc').textContent={'read-only':'仅限查询类工具，禁止写入和命令。','workspace-write':'可写入工作区和临时目录，命令受 Harness 沙箱限制。','danger-full-access':'解除 Harness 沙箱，仍受飞牛应用账号权限限制。'}[$('cap').value]}
+$('cap').onchange=()=>{$('capDesc').textContent={'read-only':'仅限查询类工具，禁止写入和命令。','workspace-write':'可写入工作区和临时目录，命令受 Harness 沙箱限制。','danger-full-access':'解除 Harness 沙箱，仍受应用运行账号权限限制。'}[$('cap').value]}
 function reviewLabel(){
  $('perm').value=data.reviews?.[thread]||'smart';$('perm').disabled=!!active[thread];labels()
  $('perm').title={readonly:'本会话只允许查询',ask:'每次调用工具前询问',smart:'常见只读命令和工作区普通编辑自动执行，其他操作先询问',auto:'在用户授权内自动执行'}[$('perm').value]
@@ -418,7 +418,16 @@ function showCard(){
   }
  }
 }
+const portable=false
 const gatewayBase=''
+if(portable){
+ document.querySelector('[data-page="system"]').hidden=true
+ document.querySelector('[data-pane="general"] section').hidden=true
+ $('findApps').hidden=true
+ $('directoriesPanel').querySelector('h3').textContent='已挂载目录'
+ $('directoriesPanel').querySelector('small').textContent='从部署时指定的目录中选择工作空间。添加其他目录后请重启服务。'
+ $('root').nextElementSibling.textContent='保存后对网页和微信生效。文件读写仍受系统权限和挂载方式限制。'
+}
 let sid=sessionStorage.nestaskSid||'',bound=false,timer
 function note(s){$('notice').textContent=s;clearTimeout(timer);timer=setTimeout(()=>$('notice').textContent='',4500)}
 async function api(p,d={}){
@@ -542,7 +551,7 @@ async function watch(id,key){
 $('box').onsubmit=async e=>{
  e.preventDefault();let id=thread,q=$('q').value.trim()
  if(active[id]){await api('stop',{job:active[id]});return}
- if(uploader)return note('请等待附件上传');if(!q&&attachments[id])q='请分析这份附件。';if(!q||$('perm').disabled)return;if(!data.ready&&!q.startsWith('/飞牛 ')&&!/容器|网络|系统|应用|SSH|NAS/i.test(q)){enterPrefs('model');$('key').focus();return}
+ if(uploader)return note('请等待附件上传');if(!q&&attachments[id])q='请分析这份附件。';if(!q||$('perm').disabled)return;if(!data.ready&&!q.startsWith('/主机 ')&&!q.startsWith('/飞牛 ')&&!/容器|网络|系统|应用|SSH|NAS/i.test(q)){enterPrefs('model');$('key').focus();return}
  $('send').disabled=true
  try{let {job}=await api('start',{q,thread:id,upload:attachments[id]?.id,model:$('model').value,mode:'harness'})
  delete attachments[id];active[id]=job;pending[id]={q,at:Date.now()/1000,model:$('model').value};if(thread===id){$('q').value='';$('q').style.height=''}render();watch(id,job)}
@@ -610,6 +619,7 @@ $('svcAdd').onclick=async()=>{
 
 
 function showPref(id){
+ if(portable&&id==='system')id='folders'
  $('save').hidden=id==='services'
  if(id==='services')loadServices().catch(e=>note(e.message))
  else resetService()
@@ -765,7 +775,7 @@ $('addMember').onclick=()=>editor()
 $('resetPerson').onclick=()=>resetPerson()
 
 
-const pages={bills:'用量与费用',devices:'SSH 设备',alerts:'微信告警',nas:'飞牛管理',jobs:'任务中心',timer:'定时任务',skill:'技能库',memory:'记忆管理',space:'工作空间',snapshots:'备份与恢复'}
+const pages={bills:'用量与费用',devices:'SSH 设备',alerts:'微信告警',nas:portable?'运行环境':'飞牛管理',jobs:'任务中心',timer:'定时任务',skill:'技能库',memory:'记忆管理',space:'工作空间',snapshots:'备份与恢复'}
 const icons=['M3 4h18v6H3zM3 14h18v6H3zM6 7h2M6 17h2','M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10','M12 3a9 9 0 1 0 .01 0M12 7v5l4 2','M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6Z','M6 4h12v16l-6-4-6 4Z','M3 6h7l2 2h9v12H3Z']
 const panel=$('studio'),content=$('content')
 let page,allDesk
@@ -821,7 +831,7 @@ function editEntry(x={}){
   mode.onchange()
  }
  if(kind==='timer'){
- a.placeholder='例如，每天早上8点 检查下载目录新增文件，或输入 /飞牛 容器列表'
+ a.placeholder=portable?'例如，每天早上8点 汇总文档变化':'例如，每天早上8点 检查下载目录新增文件，或输入 /飞牛 容器列表'
  a.onblur=()=>{
   const match=a.value.match(/^(每天|每周[一二三四五六日天])\s*(上午|早上|下午|晚上)?(\d{1,2})(?:点|:|：)(\d{1,2})?分?[，,\s]*(.+)$/s)
   if(!match)return
@@ -864,6 +874,7 @@ async function openPage(id,d={}){
    content.append(line(node('strong','',new Date(x.at*1000).toLocaleString()),btn('恢复',()=>act('restore')),btn('删除',()=>act('delete'))))
    hint(x.reason+' · '+x.model+' · 记忆 '+x.counts[0]+' · 技能 '+x.counts[1]+' · 定时任务 '+x.counts[2])
   }
+  if(portable)return
   content.append(line(node('strong','','飞牛系统配置'),btn('返回飞牛管理',()=>openPage('nas'))))
   hint('在飞牛桌面打开「系统设置 → 备份和还原 → 系统配置」，导出或导入原始 .bin 文件。聊天中的配置快照仅用于核对，不可用于恢复系统。')
   return
@@ -872,6 +883,14 @@ async function openPage(id,d={}){
  if(id==='alerts')return alerts()
  if(id==='bills')return bills()
  if(id==='nas'){
+  if(portable){
+   content.append(node('strong','','Linux · '+data.firmware))
+   hint('指标来自当前进程可见的系统，容器中的数据不一定代表整台 NAS。')
+   dashboard()
+   content.append(line(btn('备份与恢复',()=>openPage('snapshots')),btn('微信告警',()=>openPage('alerts')),btn('SSH 设备',()=>openPage('devices'))))
+   content.append(line(...['系统信息','磁盘空间','重复文件','整理预览'].map(op=>btn(op,()=>{panel.close();fillDraft('/主机 '+op)}))))
+   return
+  }
   content.append(line(node('strong','', '飞牛 · fnOS '+data.firmware),btn('账号与授权',()=>{panel.close();enterPrefs('system')})))
   hint('操作将显示在当前对话，沿用该对话的确认方式。全自动模式会直接执行。卸载可能删除数据，关闭 SSH、重启和关机会中断服务。')
   dashboard()
@@ -911,7 +930,7 @@ async function openPage(id,d={}){
  }
  if(id==='space'){
   hint('当前工作目录');content.append(node('p','',data.root),btn('选择目录与管理系统权限',()=>{panel.close();enterPrefs('folders')},'solid'))
-  hint('在飞牛应用设置的「访问权限」里添加文件夹，再回这里选择。切换目录会切换记忆、技能和定时计划。')
+  hint(portable?'在部署配置中挂载目录。不同目录分别管理记忆、技能和定时计划。':'在飞牛应用设置的「访问权限」里添加文件夹，再回这里选择。切换目录会切换记忆、技能和定时计划。')
   return
  }
  if(id==='skill')toggleOpt('自动提炼技能草稿',info.learn,value=>openPage(id,{op:'learn',value}))
@@ -1030,7 +1049,7 @@ function dashboard(){
    const m=await api('meter')
    tile.replaceChildren(metric('CPU',m.cpu+'%'),metric('内存',m.memory+'%'),metric('接收 KiB/s',m.rx),metric('发送 KiB/s',m.tx))
    info.textContent=m.drives.map(x=>x.path+' 已用 '+x.used+'% · 可用 '+x.free+' GiB').join('　')
-   conn.textContent=m.docker?'本机 Docker 通道可用':'飞牛授权可管理已有的 Compose 容器。没有 Docker 日志权限时显示状态和健康检查记录。'
+   conn.textContent=portable?'远程设备可在 SSH 设备中配置。':m.docker?'本机 Docker 通道可用':'飞牛授权可管理已有的 Compose 容器。没有 Docker 日志权限时显示状态和健康检查记录。'
   }catch(e){info.textContent=e.message}
   if(tile.isConnected&&panel.open)setTimeout(tick,4000)
  }
@@ -1048,7 +1067,7 @@ async function devices(){
   const card=node('article');card.append(line(node('strong','',id+' · '+addr),btn('移除',()=>openPage('devices',{op:'remove',name:id}))))
   const ct=input('容器名，仅重启需要')
   card.append(ct)
-  for(const op of ['SSH状态查询','SSH磁盘','SSH容器','SSH重启容器'])card.append(btn(op,()=>{panel.close();fillDraft('/飞牛 '+op+' '+id+(op==='SSH重启容器'?' '+ct.value:''))}))
+  for(const op of ['SSH状态查询','SSH磁盘','SSH容器','SSH重启容器'])card.append(btn(op,()=>{panel.close();fillDraft((portable?'/主机 ':'/飞牛 ')+op+' '+id+(op==='SSH重启容器'?' '+ct.value:''))}))
   content.append(card)
  }
 }
@@ -1057,6 +1076,7 @@ async function alerts(){
  hint('每分钟检查一次，异常时通知主绑定微信。相同时间段最多每小时发送一次。')
  const fields={}
  for(const [k,text,v] of [['disk','磁盘使用率 %',90],['cpu','CPU 使用率 %',95],['ram','内存使用率 %',95],['devices','硬盘设备名，空格分隔',(r.devices||[]).join(' ')]]){
+  if(portable&&k==='devices')continue
   fields[k]=input(text,k==='devices'?v:r[k]||v);hint(text);content.append(fields[k])
  }
  const enabled=node('input');enabled.type='checkbox';enabled.checked=r.enabled||false

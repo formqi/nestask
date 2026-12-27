@@ -33,13 +33,13 @@ def overview(op,version):
         return f"{socket.gethostname()} · fnOS {version}\n运行 {int(seconds//86400)} 天 {int(seconds//3600%24)} 小时\nCPU {os.cpu_count()} 线程 · 负载 {os.getloadavg()[0]:.2f}\n内存可用 {mem['MemAvailable']/1048576:.1f} / {mem['MemTotal']/1048576:.1f} GiB"
     def read(*args):
         return subprocess.check_output(args,timeout=5,stderr=subprocess.DEVNULL,text=True).strip()
-    ips=json.loads(read('/usr/bin/ip','-j','address','show'))
+    ips=json.loads(read('/usr/sbin/ip' if Path('/usr/sbin/ip').exists() else '/usr/bin/ip','-j','address','show'))
     rows=['网卡与地址']
     for dev in ips:
         if dev['ifname']=='lo':continue
         addrs=[a['local']+'/'+str(a['prefixlen']) for a in dev.get('addr_info',[]) if a['scope']=='global']
         if addrs:rows.append(dev['ifname']+'  '+', '.join(addrs))
-    rows.append('默认路由  '+(read('/usr/bin/ip','route','show','default') or '无'))
+    rows.append('默认路由  '+(read('/usr/sbin/ip' if Path('/usr/sbin/ip').exists() else '/usr/bin/ip','route','show','default') or '无'))
     rows.extend('DNS  '+s.split()[1] for s in Path('/etc/resolv.conf').read_text().splitlines() if s.startswith('nameserver ') and len(s.split())>1)
     rows.append('TCP 22 端口  '+('监听中' if read('/usr/bin/ss','-Hlnt','sport = :22') else '未监听'))
     return '\n'.join(rows)

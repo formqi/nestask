@@ -5,7 +5,12 @@ import grants,nas
 EXTRA={'实时监控':0,'磁盘空间':0,'硬盘列表':0,'硬盘健康':1,'硬盘SMART':1,'Compose列表':0,'容器日志':1,'检查更新':0,'重复文件':0,'整理预览':0,'SSH状态查询':1,'SSH磁盘':1,'SSH容器':1,'配置快照':0,'整理文件':0,'更新应用':2,'启动项目':1,'停止项目':1,'重启项目':1,'SSH重启容器':2}
 READ={'实时监控','磁盘空间','硬盘列表','硬盘健康','硬盘SMART','Compose列表','容器日志','检查更新','重复文件','整理预览','SSH状态查询','SSH磁盘','SSH容器'}|grants.QUERY
 OP={**{k:v[2] for k,v in grants.OPS.items()},**EXTRA}
+if grants.PORTABLE:
+    available={'系统信息','网络信息','实时监控','磁盘空间','重复文件','整理文件','整理预览','SSH状态查询','SSH磁盘','SSH容器','SSH重启容器'}
+    OP={k:v for k,v in OP.items() if k in available}
+    READ=READ.intersection(available)
 def parse(q):
+    if grants.PORTABLE and q.startswith('/主机 '):return q[4:].strip()
     hit=re.fullmatch(r'(?:请)?(?:帮我)?(启动项目|重启项目|停止项目|容器日志)\s+('+nas.TARGET+r')',q.strip())
     if hit:return ' '.join(hit.groups())
     basic=nas.parse(q)
@@ -23,7 +28,8 @@ def meter():
     a=sample();time.sleep(.28);b=sample()
     mem={k:int(v.split()[0]) for k,v in (x.split(':',1) for x in Path('/proc/meminfo').read_text().splitlines())}
     drives=[]
-    for p in sorted(Path('/').glob('vol[0-9]*')):
+    paths=map(Path,grants.folders()) if grants.PORTABLE else sorted(Path('/').glob('vol[0-9]*'))
+    for p in paths:
         try:
             if not p.is_dir():continue
             total,used,free=shutil.disk_usage(p)
@@ -61,6 +67,7 @@ def run(cmd):
     return (r.stdout+r.stderr).decode(errors='replace')[-12000:] or '操作已提交'
 def validate(text):
     op,*args=text.split()
+    if grants.PORTABLE and op not in OP:raise ValueError('当前环境不支持此操作，请使用已授权的 SSH 设备')
     if op not in OP or len(args)!=OP[op] or any(not re.fullmatch(nas.TARGET if op!='搜索应用' else r'[\w][\w.+-]{0,59}',x) for x in args):raise ValueError('请检查飞牛操作及目标参数')
     if op not in READ and args and args[0].lower()=='nestaskai':raise ValueError('栖信自身请在飞牛桌面管理')
     return op,args

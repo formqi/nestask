@@ -1,0 +1,17 @@
+services:
+  nestask:
+    image: ${NEST_IMAGE:-ghcr.io/formqi/nestask:latest}
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${NEST_PORT:-18762}:18762"
+    user: "${NEST_UID:-10001}:${NEST_GID:-10001}"
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - "${NEST_DATA:-nestask-data}:/data"
+      - "${NEST_WORKSPACE:-nestask-work}:/workspace"
+volumes:
+  nestask-data:
+  nestask-work:

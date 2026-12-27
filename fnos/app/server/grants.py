@@ -1,5 +1,8 @@
 from pathlib import Path
 import nas
+import os
+PORTABLE=os.getenv('NESTASK_PLATFORM')=='linux'
+if PORTABLE:import portable
 import os,re,subprocess,shutil
 def check(test,msg):
     if not test:raise ValueError(msg)
@@ -17,6 +20,7 @@ def dirs(s):
 def mode(s):
     return next((x['mode'] for x in dirs(s) if x['path']==s['root']),'ro')
 def version():
+    if PORTABLE:return os.uname().release
     try:return Path('/usr/trim/etc/version').read_text().strip()
     except OSError:return '未知'
 import socket,http.client,json,secrets
@@ -27,6 +31,7 @@ class Gateway(http.client.HTTPConnection):
         self.sock.settimeout(3)
         self.sock.connect('/var/run/trim_open_gateway_apiscope.socket')
 def folders():
+    if PORTABLE:return portable.roots()
     if not _TOKEN:raise ValueError('飞牛未提供共享目录接口授权')
     c=Gateway('localhost')
     try:
@@ -41,6 +46,8 @@ def folders():
         return [clean(x) for x in paths]
     finally:c.close()
 def native(s):
+    if PORTABLE:
+        return dict(paths=[dict(inspect(x),native=True) for x in folders()],synced=True)
     try:
         userdirs=folders();ok=True
     except Exception:
@@ -63,9 +70,10 @@ def select(s,path):
     for item in info['paths']:
         if p==item['path'] and item['read']:
             return dict(root=p,nativeFolder=item['native'],directories=[dict(path=p,mode='rw' if item['write'] else 'ro')])
+    if PORTABLE:raise ValueError('请选择已挂载且可读的工作目录')
     raise ValueError('请选择飞牛已授权且可读的目录，或刷新授权列表')
 def verify(s):
-    if s.get('nativeFolder'):
+    if PORTABLE or s.get('nativeFolder'):
         check(clean(s['root']) in folders(),'目录授权已撤回或不可用，请重新选择')
     check(inspect(s['root'])['read'],'当前目录不可访问')
 
@@ -100,9 +108,11 @@ def arguments(s,text):
     if op=='安装应用':args.insert(1,'--version')
     return cmd.split()+args+([] if op in QUERY else ['--yes'])
 def compatible():
+    if PORTABLE:return False
     try:return tuple(map(int,version().split('.'))) >= (1,2,800)
     except ValueError:return False
 def local_cli(args,timeout=30):
+    if PORTABLE:raise ValueError("当前环境未接入飞牛系统接口")
     check(compatible(),'请先升级 fnOS 至 1.2.0800 或更高版本')
     home=Path('fnos-profile').absolute();home.mkdir(mode=0o700,exist_ok=True)
     exe=str(Path(__file__).resolve().parent/'fnos-cli')
@@ -124,6 +134,10 @@ def local_cli(args,timeout=30):
     return r.stdout.decode(errors='replace')
 def perform(s,q):
     check(s['enabled'] and s.get('permission')=='danger-full-access','系统操作需要开启应用全部权限')
+    if PORTABLE:
+        if q=='系统信息':return nas.overview(q,version()).replace('fnOS ','Linux ')
+        if q=='网络信息':return nas.overview(q,version())
+        raise ValueError('当前环境不支持此系统操作，请使用已授权的 SSH 设备')
     args=arguments(s,q)
     op=q.split()[0]
     if op in ('网络信息','系统信息'):return nas.overview(op,version())

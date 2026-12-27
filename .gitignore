@@ -22,3 +22,7 @@ fnos-profile/
 state.json
 access.json
 node_modules/
+
+/data/
+/workspace/
+login-code.txt

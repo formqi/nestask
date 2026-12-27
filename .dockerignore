@@ -1,0 +1,13 @@
+**
+!fnos/
+!fnos/app/
+!fnos/app/server/
+!fnos/app/server/*.py
+!fnos/app/server/index.html
+!fnos/app/server/assets/
+!fnos/app/server/assets/**
+!fnos/app/server/LICENSE*
+!fnos/app/server/APACHE*
+!requirements.txt
+!linux/
+!linux/run.py

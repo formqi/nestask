@@ -5,6 +5,7 @@ uploads={}
 ownerpool=ThreadPoolExecutor(1)
 memberpool=ThreadPoolExecutor(3)
 import members,review,grants
+if grants.PORTABLE:import portable
 import base64, hashlib, json, os, secrets, shutil, subprocess, threading, time, io, signal
 from pathlib import Path
 from urllib.request import Request, build_opener, HTTPRedirectHandler, ProxyHandler
@@ -41,6 +42,10 @@ if not state.get('salt'):save(salt=secrets.token_hex(16))
 if 'password' in state:
     state.pop('password')
     save()
+if grants.PORTABLE:
+    if state['root'] not in grants.folders():
+        save(**grants.select(state,os.environ['NEST_ROOT']))
+    grants.verify(state)
 journal.setup(state.get('log',[]))
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,*args): return None
@@ -606,7 +611,7 @@ def direct_action(j,text):
     if j.get('attachment') and op not in ops.READ and j['review']=='auto':
         raise ValueError('请单独发送系统变更指令，附件仅供分析')
     if not(op in ops.READ and j['review'] in ('smart','readonly')):
-        check(review.decision(j,'飞牛 · '+op,{'操作':text},lambda:not j['stop'] and state['enabled']),'未批准本次操作')
+        check(review.decision(j,('主机 · ' if grants.PORTABLE else '飞牛 · ')+op,{'操作':text},lambda:not j['stop'] and state['enabled']),'未批准本次操作')
     check(not j['stop'] and state['enabled'],'已停止')
     if op not in ops.READ:journal.mark(j,'effect',op)
     return ops.perform(state,text,lambda:j['stop'])
@@ -641,7 +646,7 @@ def runjob(j):
             j['steps']=['正在汇总数据源']
             j['result'],stats=reporting.collect(timer,state.get('reportKeys',{}).get(j['timer']),desk.now())
         elif text is not None:
-            j.update(steps=['飞牛 · '+text.split()[0]],limit='danger-full-access',tools={k:True for k in review.GROUPS})
+            j.update(steps=[('主机 · ' if grants.PORTABLE else '飞牛 · ')+text.split()[0]],limit='danger-full-access',tools={k:True for k in review.GROUPS})
             j['result']=direct_action(j,text) or '操作已完成'
         else:
             j['steps']=['启动 Harness…']
@@ -839,6 +844,7 @@ class Web(BaseHTTPRequestHandler):
         if self.path in ('/assets/marked.min.js','/assets/purify.min.js','/assets/highlight.min.js'):
             return self.reply((Path(__file__).parent/self.path[1:]).read_bytes(),'application/javascript')
         html=Path(__file__).with_name('index.html').read_bytes()
+        if grants.PORTABLE:html=portable.linux_ui(html)
         if self.gateway:html=html.replace(b'/assets/',prefix.encode()+b'/assets/').replace(b"const gatewayBase=''",b"const gatewayBase='"+prefix.encode()+b"'")
         self.reply(html,'text/html; charset=utf-8')
     def do_POST(self):
@@ -855,12 +861,16 @@ class Web(BaseHTTPRequestHandler):
                 with lock:
                     if not self.gateway:
                         code=str(d.get('code','')).strip()
-                        if tickets.pop(code,0)<time.time():return self.reply({'error':'请在飞牛桌面获取新的临时连接码'},code=400)
+                        if grants.PORTABLE:
+                            if not portable.consume(code):return self.reply({'error':'连接码无效或已过期，请重新生成'},code=400)
+                        elif tickets.pop(code,0)<time.time():return self.reply({'error':'请在飞牛桌面获取新的临时连接码'},code=400)
                     sid=secrets.token_hex(32)
                     sessions[sid]=time.time()+43200
                 return self.reply({'sid':sid})
             if sessions.get(self.headers.get('Authorization'),0)<time.time():return self.reply({},code=401)
             response={}
+            if grants.PORTABLE and route in ('/fnos','/direct-port','/direct-ticket','/docker-info'):
+                raise ValueError('该接口仅适用于飞牛原生版')
             if route=='/direct-port':
                 check(self.gateway,'请从飞牛桌面修改端口')
                 open_port(d['port'])
@@ -1054,11 +1064,14 @@ class Web(BaseHTTPRequestHandler):
             self.reply(response)
         except Exception as e:self.reply({'error':err(e)},code=400)
 if __name__=='__main__':
-    gateway=desktop()
+    if not grants.PORTABLE:gateway=desktop()
     try:open_port(int(os.getenv('NEST_PORT',state.get('directPort',defaultPort))))
-    except OSError:print('直连端口不可用，请从桌面设置修改',flush=True)
+    except OSError:
+        if grants.PORTABLE:raise
+        print('直连端口不可用，请从桌面设置修改',flush=True)
     recover()
     threading.Thread(target=listen,daemon=True).start()
     threading.Thread(target=clockwork,daemon=True).start()
     for fun in (retries,alerts):threading.Thread(target=fun,daemon=True).start()
-    gateway.serve_forever()
+    if grants.PORTABLE:threading.Event().wait()
+    else:gateway.serve_forever()

@@ -84,6 +84,7 @@ def rows(s):
 def summary(s):
     return [dict(name=k,url=v['url'],write=v['write'],count=v['count'],auth=v['auth']) for k,v in rows(s).items()]
 def inventory(s,term=''):
+    if grants.PORTABLE:return dict(items=[],errors=['通用版请手动添加受信任的 MCP 服务'])
     require(s.get('permission')=='danger-full-access' and s.get('tools',{}).get('other',True),'读取应用清单需要飞牛授权和应用全部权限')
     out=[];fail=[]
     for title,cmd in [('应用','app list'),('容器','docker container ls --all')]:

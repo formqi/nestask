@@ -86,6 +86,7 @@ def setup(j,body):
     if j.get('_action') and j['tools']['other']:
         names=[name for name in ops.OP if name in ops.READ or j['limit']=='danger-full-access']
         desc='飞牛 NAS 本机接口。查询主机、容器、磁盘、应用等优先使用。一次单独调用，不混用其他工具。变更操作必须来自用户明确请求。参数依次为目标标识、版本（SSH 重启为设备名、容器名）。参数数量：'+json.dumps({k:ops.OP[k] for k in names},ensure_ascii=False)
+        if ops.grants.PORTABLE:desc='Linux 当前运行环境。仅支持列出的本地操作和已配置 SSH 设备。容器内信息不代表宿主机。参数数量 '+json.dumps({k:ops.OP[k] for k in names},ensure_ascii=False)
         body.setdefault('tools',[]).append(dict(name='fnos',description=desc,input_schema={'type':'object','properties':{'operation':{'type':'string','enum':names},'args':{'type':'array','items':{'type':'string'},'maxItems':2}},'required':['operation'],'additionalProperties':False}))
 def local(j,blocks,body,guard):
     results=[]
