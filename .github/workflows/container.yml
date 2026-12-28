@@ -8,7 +8,7 @@ permissions:
 env:
   IMAGE: ghcr.io/formqi/nestask
   DESCRIPTION: >-
-    栖信 NesTask 是自托管 NAS AI 助手，基于 DeepSeek Harness。在微信或浏览器里整理文件、安排定时任务、接收日报。支持飞牛 fnOS、群晖 Synology、极空间、绿联 UGOS 和 Linux。Self-hosted NAS AI agent for WeChat, Docker and Linux.
+    栖信 NesTask · 自托管 NAS AI 助手。用微信查找文件、定时推送日报、运行家庭设备场景。支持 DeepSeek Harness、Ollama 和 OpenAI 兼容接口。适用于群晖、极空间、绿联和 Linux。Self-hosted NAS AI agent for WeChat, Docker and Home Assistant. AMD64 / ARM64.
 concurrency: nestask-container-release
 jobs:
   build:

@@ -5,7 +5,7 @@
 
 「每天晚上九点，把今天新增的文件整理成一份清单，发到我的微信。」
 
-栖信基于 **DeepSeek Harness**，可在微信、浏览器和飞牛桌面中对话、管理文件、安排定时任务。
+用微信或浏览器向 NAS 交代任务。栖信通过 **DeepSeek Harness** 查找文件、分析文档、定时发送日报。
 
 **飞牛 fnOS** · **群晖 Synology** · **极空间 ZSpace** · **绿联 UGOS** · **Linux**
 
@@ -15,13 +15,19 @@
 
 ![栖信对话主页，左侧管理会话和任务，底部选择模型与确认方式](docs/images/home.png)
 
-> 飞牛 **1.0.0 候选版** 暂未发布 FPK。截图使用演示数据。栖信是独立开发的第三方应用，可使用 DeepSeek API Key，也可[配置兼容模型、Ollama 和设备场景](docs/devices.md)。
+## 飞牛 fnOS 原生版 1.0.0 · 已提交审核
 
-## Linux 2.3.0
+2026 年 12 月 28 日，栖信已向飞牛应用中心提交签名版，暂未正式上架。发布后可在应用中心搜索「栖信」，从飞牛桌面打开，无需 Docker。支持 x86-64 设备，要求 fnOS 1.2.1202 或更高版本。
+
+首次使用可以先检测运行环境，无需付费。对话需自备 DeepSeek API Key，微信按需绑定。[查看首次配置和目录授权](docs/guide.md)
+
+> 栖信是独立开发的第三方应用。以下版本分别维护，截图使用演示数据。GitHub 不提供签名 FPK。
+
+## Docker 与 Linux 2.3.0 · 已发布
 
 在「设置 → 设备中心」里按房间管理设备，为每台设备选择允许的动作。可以把关灯、调整音响音量等操作保存为场景，手动执行或设置每天运行的时间。
 
-默认保留 DeepSeek Harness。OpenAI 兼容接口和 Ollama 支持文本、文档和可选的服务工具。文件编辑、终端和网页工具仍需 Harness。
+默认保留 DeepSeek Harness。OpenAI 兼容接口和 Ollama 支持文本、文档和可选的服务工具。文件编辑、终端和网页工具仍需 Harness。[查看模型与设备配置](docs/devices.md)
 
 ## Docker 快速启动
 
@@ -39,7 +45,7 @@ docker compose exec nestask python /opt/nestask/linux/run.py ticket
 | --- | --- |
 | 群晖、极空间、绿联 | [Docker Compose 或手动创建容器](docs/linux.md) |
 | 普通 Linux 服务器 | [Docker 或 systemd 原生安装](docs/linux.md) |
-| 飞牛 fnOS | [原生应用构建](docs/build.md) · [目录与权限设置](docs/guide.md) |
+| 飞牛 fnOS | [原生版使用指南](docs/guide.md) · [开发者本地构建](docs/build.md) |
 
 ## 从一个小任务开始
 

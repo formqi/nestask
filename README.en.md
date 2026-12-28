@@ -6,7 +6,11 @@ Ask NesTask in WeChat or a browser to find files, preview changes, or send a dai
 
 ![NesTask chat and task sidebar](docs/images/home.png)
 
-## Linux 2.3.0
+## Native fnOS 1.0.0 · Submitted for review
+
+The signed x86-64 package was submitted to the fnOS App Center on December 28, 2026. Public availability is pending. It requires fnOS 1.2.1202 or later and opens on the fnOS desktop without Docker. The local environment check is free. Chat requires your own DeepSeek API key. [Setup guide in Chinese](docs/guide.md).
+
+## Docker and Linux 2.3.0 · Available
 
 Group manually configured Home Assistant entities and Wake-on-LAN devices by room. Grant access per action and run scenes manually or daily. OpenAI-compatible endpoints and Ollama support text, documents and optional service tools. File editing, shell access and web tools still require DeepSeek Harness.
 
